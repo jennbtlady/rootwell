@@ -115,3 +115,34 @@ language sql stable security definer set search_path = public as $$
     and exists (select 1 from organization_modules m where m.org_id = e.org_id and m.module = 'events')
 $$;
 grant execute on function app.public_event(text) to anon;
+
+-- The sample organization shows events (CLAUDE.md rule 6): its walk has tickets, a T-shirt
+-- question, and two volunteers already registered. Runs after app.sample_team_pages (0021),
+-- on the same sample gift, so the walk's campaign is already on the web.
+create or replace function app.sample_walk_event() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_key text := left(replace(new.org_id::text, '-', ''), 10); v_event uuid; v_walker uuid; v_vol uuid; v_q uuid; v_order uuid;
+begin
+  if not exists (select 1 from organizations where id = new.org_id and sample_org_enabled) then return new; end if;
+  insert into organization_modules (org_id, module) values (new.org_id, 'events') on conflict do nothing;
+  insert into events (org_id, campaign_id, slug, title, description, starts_at, ends_at, location_name, location_address, capacity, public_on, walkers_make_pages)
+  values (new.org_id, new.campaign_id, 'sample-5k-' || v_key, 'Pantry 5K Walk', 'A morning walk along the river. Every walker helps stock the pantry.',
+          (date_trunc('day', now()) + interval '30 days 9 hours'), (date_trunc('day', now()) + interval '30 days 12 hours'),
+          'Riverside Park', '200 River Rd, Springfield, IL', 200, true, true)
+  returning id into v_event;
+  insert into ticket_types (org_id, event_id, name, description, price, fair_market_value, quantity, sort_order)
+  values (new.org_id, v_event, 'Walker', 'Includes a T-shirt.', 25, 10, 150, 0) returning id into v_walker;
+  insert into ticket_types (org_id, event_id, name, description, price, fair_market_value, sort_order)
+  values (new.org_id, v_event, 'Volunteer', 'Help at the water station.', 0, 0, 1) returning id into v_vol;
+  insert into event_questions (org_id, event_id, label, kind, choices, required)
+  values (new.org_id, v_event, 'T-shirt size', 'choice', array['S', 'M', 'L', 'XL'], true) returning id into v_q;
+  insert into event_orders (org_id, event_id, status, buyer_name, buyer_email, buyer_constituent_id, tickets_total, fair_market_value, total, paid_at)
+  values (new.org_id, v_event, 'paid', 'Sample volunteer lead', 'volunteers@example.org', new.constituent_id, 0, 0, 0, now())
+  returning id into v_order;
+  insert into event_attendees (org_id, event_id, order_id, ticket_type_id, constituent_id, name, answers, checkin_code)
+  values (new.org_id, v_event, v_order, v_vol, new.constituent_id, 'Sample volunteer lead', jsonb_build_object(v_q::text, 'L'), 'sample-' || v_key || '-1'),
+         (new.org_id, v_event, v_order, v_vol, null, 'Sample volunteer helper', jsonb_build_object(v_q::text, 'M'), 'sample-' || v_key || '-2');
+  return new;
+end $$;
+drop trigger if exists sample_walk_event on gifts;
+create trigger sample_walk_event after insert on gifts for each row when (new.external_id = 'ch_sample_2') execute function app.sample_walk_event();

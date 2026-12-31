@@ -51,7 +51,7 @@ export default async function globalSetup() {
   if (!orgId) throw new Error("could not create the e2e organization");
   await sql`insert into org_memberships (org_id, user_id, role, status, accepted_at) values (${orgId}, ${staff.id}, 'staff', 'active', now())`;
   // People raising money for you is turned on by Noble Maple; the test organization has it.
-  await sql`insert into organization_modules (org_id, module) values (${orgId}, 'peer_fundraising') on conflict do nothing`;
+  await sql`insert into organization_modules (org_id, module) values (${orgId}, 'peer_fundraising'), (${orgId}, 'events') on conflict do nothing`;
   const camp = await sql<{ id: string }[]>`insert into campaigns (org_id, name, goal_amount) values (${orgId}, ${`E2E Walk ${run}`}, 5000) returning id`;
   await sql.end();
 

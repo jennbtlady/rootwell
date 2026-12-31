@@ -24,6 +24,7 @@ const ICONS = {
   reports: I("M4 20V10M10 20V4M16 20v-7M22 20H2"),
   overview: I("M4 13h6V4H4v9Zm10 7h6v-9h-6v9ZM4 20h6v-4H4v4Zm10-11h6V4h-6v5Z"),
   pages: I("M7 3h7l5 5v13H7V3Zm7 0v5h5M10 13h6M10 17h6"),
+  calendar: I("M4 6h16v14H4V6Zm0 4h16M8 3v4M16 3v4"),
 };
 
 /** Which side of the app a path is on. Each side lives under its own address. */
@@ -31,7 +32,7 @@ export function sideFor(path: string, orgId: string): "crm" | "fundraising" {
   return path === `/app/orgs/${orgId}/fundraising` || path.startsWith(`/app/orgs/${orgId}/fundraising/`) ? "fundraising" : "crm";
 }
 
-export function PrimaryNav({ orgId, boardOnly = false, peer = false }: { orgId: string; boardOnly?: boolean; peer?: boolean }) {
+export function PrimaryNav({ orgId, boardOnly = false, peer = false, events = false }: { orgId: string; boardOnly?: boolean; peer?: boolean; events?: boolean }) {
   const path = usePathname();
   const base = `/app/orgs/${orgId}`;
   const fundraising: Area[] = [
@@ -39,6 +40,8 @@ export function PrimaryNav({ orgId, boardOnly = false, peer = false }: { orgId: 
     { key: "fr-pages", label: "Giving pages", href: `${base}/fundraising/pages`, match: [`${base}/fundraising/pages`, `${base}/fundraising/animals`], icon: ICONS.pages },
     // People raising money for you (the Mutt Strut stage), with that module only.
     ...(peer ? [{ key: "fr-campaigns", label: "Campaigns", href: `${base}/fundraising/campaigns`, match: [`${base}/fundraising/campaigns`], icon: ICONS.donors }] : []),
+    // Events and tickets (milestone 2), with that module only.
+    ...(events ? [{ key: "fr-events", label: "Events", href: `${base}/fundraising/events`, match: [`${base}/fundraising/events`], icon: ICONS.calendar }] : []),
   ];
   const all: Area[] = [
     { key: "home", label: "Home", href: base, match: [`${base}/setup`], icon: ICONS.home },

@@ -458,3 +458,10 @@ export async function ticketView(tx: Tx, orgId: string, orderId: string): Promis
 }
 
 
+
+/** A guest without their check-in code, for screens and downloads that do not need it. */
+export function withoutCode(g: Guest): Omit<Guest, "code"> {
+  const rest: Partial<Guest> = { ...g };
+  delete rest.code;
+  return rest as Omit<Guest, "code">;
+}
