@@ -16,6 +16,7 @@ const SAVE = {
   not_found: ["Not found", 404],
   slug_taken: ["That web address is already in use. Try another.", 409],
   bad_campaign: ["Choose one of your campaigns.", 400],
+  bad_image: ["Upload the image again.", 400],
 } as const;
 
 /**

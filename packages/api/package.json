@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "load-test": "tsx scripts/load-test.ts",
+    "load-test:event": "tsx scripts/event-load-test.ts",
     "modules": "tsx scripts/modules.ts"
   },
   "dependencies": {

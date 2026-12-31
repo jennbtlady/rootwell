@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { CodingRow, EventDetail } from "@maple/core/services";
 import { api, errorMessage } from "@/lib/api";
 import { Alert, AlertDescription, Button, Card, Checkbox, CopyButton, FormField, Heading, Input, Select, Textarea, useToast } from "@/components/ui";
+import { HeaderImageUpload } from "@/components/settings/header-image-upload";
 
 const slugify = (s: string) =>
   s
@@ -33,6 +34,7 @@ export function EventForm({ orgId, event, campaigns, canEdit, origin }: { orgId:
   const [publicOn, setPublicOn] = useState(event?.publicOn ?? false);
   const [askDonation, setAskDonation] = useState(event?.askDonation ?? true);
   const [walkersMakePages, setWalkers] = useState(event?.walkersMakePages ?? false);
+  const [headerImagePath, setHeader] = useState<string | null>(event?.headerImagePath ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const link = `${origin}/e/${slug}`;
@@ -43,7 +45,7 @@ export function EventForm({ orgId, event, campaigns, canEdit, origin }: { orgId:
     setErrors({});
     const json = {
       slug, title, description: description || null, startsAt, endsAt: endsAt || null, locationName: locationName || null, locationAddress: locationAddress || null,
-      onlineUrl: onlineUrl || null, capacity: capacity ? Number(capacity) : null, campaignId: campaignId || null, publicOn, askDonation, walkersMakePages,
+      onlineUrl: onlineUrl || null, capacity: capacity ? Number(capacity) : null, campaignId: campaignId || null, publicOn, askDonation, walkersMakePages, headerImagePath,
     };
     const res = event
       ? await api().api.v1.orgs[":orgId"].events[":id"].$put({ param: { orgId, id: event.id }, json })
@@ -126,6 +128,7 @@ export function EventForm({ orgId, event, campaigns, canEdit, origin }: { orgId:
           <FormField id="ev-desc" label="About the event" optional>
             {(f) => <Textarea {...f} rows={4} maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} />}
           </FormField>
+          <HeaderImageUpload orgId={orgId} value={headerImagePath} onChange={setHeader} disabled={!canEdit} />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="ev-cap" label="Capacity" optional error={errors.capacity} help="The most tickets, of every kind together.">
               {(f) => <Input {...f} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value.replace(/\D/g, ""))} />}

@@ -7,8 +7,8 @@ import { api, errorMessage } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { Badge, Button, Card, Checkbox, EmptyState, FormField, Heading, Input, useConfirm, useToast } from "@/components/ui";
 
-type Draft = { id: string | null; name: string; description: string; price: string; fairMarketValue: string; quantity: string; active: boolean };
-const blank: Draft = { id: null, name: "", description: "", price: "", fairMarketValue: "0", quantity: "", active: true };
+type Draft = { id: string | null; name: string; description: string; price: string; fairMarketValue: string; quantity: string; salesStart: string; salesEnd: string; active: boolean };
+const blank: Draft = { id: null, name: "", description: "", price: "", fairMarketValue: "0", quantity: "", salesStart: "", salesEnd: "", active: true };
 
 /**
  * An event's tickets: name, price, how many, and the fair market value of what a guest
@@ -29,7 +29,7 @@ export function TicketTypesEditor({ orgId, eventId, tickets, canEdit }: { orgId:
     setErrors({});
     const json = {
       name: draft.name, description: draft.description || null, price: draft.price.replace(/[$,]/g, "") || "0", fairMarketValue: draft.fairMarketValue.replace(/[$,]/g, "") || "0",
-      quantity: draft.quantity ? Number(draft.quantity) : null, active: draft.active, sortOrder: draft.id ? tickets.findIndex((t) => t.id === draft.id) : tickets.length,
+      quantity: draft.quantity ? Number(draft.quantity) : null, salesStart: draft.salesStart || null, salesEnd: draft.salesEnd || null, active: draft.active, sortOrder: draft.id ? tickets.findIndex((t) => t.id === draft.id) : tickets.length,
     };
     const res = draft.id
       ? await api().api.v1.orgs[":orgId"].events[":id"].tickets[":subId"].$put({ param: { orgId, id: eventId, subId: draft.id }, json })
@@ -82,6 +82,14 @@ export function TicketTypesEditor({ orgId, eventId, tickets, canEdit }: { orgId:
               {(f) => <Input {...f} inputMode="numeric" value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value.replace(/\D/g, "") })} />}
             </FormField>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField id="tt-start" label="On sale from" optional error={errors.salesStart} help="Leave empty to sell right away.">
+              {(f) => <Input {...f} type="datetime-local" value={draft.salesStart} onChange={(e) => setDraft({ ...draft, salesStart: e.target.value })} />}
+            </FormField>
+            <FormField id="tt-end" label="On sale until" optional error={errors.salesEnd} help="Leave empty to sell until you turn it off.">
+              {(f) => <Input {...f} type="datetime-local" value={draft.salesEnd} onChange={(e) => setDraft({ ...draft, salesEnd: e.target.value })} />}
+            </FormField>
+          </div>
           <Checkbox label="On sale" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} />
           <div className="flex gap-2">
             <Button type="submit" loading={pending} disabled={!draft.name.trim() || draft.price === ""}>
@@ -107,7 +115,7 @@ export function TicketTypesEditor({ orgId, eventId, tickets, canEdit }: { orgId:
               </span>
               {canEdit && (
                 <span className="flex gap-2">
-                  <Button size="small" variant="secondary" aria-label={`Edit ${t.name}`} onClick={() => setDraft({ id: t.id, name: t.name, description: t.description ?? "", price: t.price, fairMarketValue: t.fairMarketValue, quantity: t.quantity != null ? String(t.quantity) : "", active: t.active })}>
+                  <Button size="small" variant="secondary" aria-label={`Edit ${t.name}`} onClick={() => setDraft({ id: t.id, name: t.name, description: t.description ?? "", price: t.price, fairMarketValue: t.fairMarketValue, quantity: t.quantity != null ? String(t.quantity) : "", salesStart: t.salesStart ?? "", salesEnd: t.salesEnd ?? "", active: t.active })}>
                     Edit
                   </Button>
                   {t.sold === 0 && (

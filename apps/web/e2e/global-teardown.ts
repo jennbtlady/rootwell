@@ -9,5 +9,7 @@ export default async function globalTeardown() {
   const sql = postgres(process.env.DATABASE_URL, { max: 1 });
   await sql`delete from organizations where id = ${s.orgId}`;
   await sql`delete from auth.users where id in (${s.owner.id}, ${s.staff.id}, ${s.supporter.id})`;
+  // Walkers who sign up during the walk test use an address with the run in it.
+  await sql`delete from auth.users where email like ${`walker-${s.run}%@example.org`}`;
   await sql.end();
 }

@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
     const [pathname, search] = to.split("?");
     target.pathname = pathname!;
     target.search = search ? `?${search}` : "";
-    if (to === "/sign-in" && path !== "/") target.searchParams.set("next", path + request.nextUrl.search);
+    if ((to === "/sign-in" || to === "/sign-up") && path !== "/") target.searchParams.set("next", path + request.nextUrl.search);
     const r = NextResponse.redirect(target);
     response.cookies.getAll().forEach((c) => r.cookies.set(c));
     return r;
@@ -41,6 +41,9 @@ export async function proxy(request: NextRequest) {
 
   // Whole path segments only: "/apple-icon.png" must not count as "/app".
   const under = (p: string) => path === p || path.startsWith(`${p}/`);
+  // A walker who just paid for their entry (the walk flow) is usually new: send them to
+  // sign-up, which offers sign-in too. Everyone else goes to sign-in.
+  if (!signedIn && under("/fundraise/start") && request.nextUrl.searchParams.has("order")) return redirectWithCookies("/sign-up");
   if (!signedIn && (under("/app") || under("/mfa") || under("/account") || under("/fundraise"))) return redirectWithCookies("/sign-in");
   // Signed in already: go where the sign-in was for (a supporter's fundraising page, say),
   // never off this site. The form's own refresh lands here right after signing in.

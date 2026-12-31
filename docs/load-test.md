@@ -83,3 +83,14 @@ Postgres process ran out of memory and the server restarted. Three causes:
   to tune if it grows.
 - Connection pooling: on Vercel, use Supabase's pooled connection string (Supavisor,
   transaction mode). Each request opens one transaction.
+
+## Event night (the Mutt Strut stage)
+
+```
+DATABASE_URL=... BUYERS=300 CONCURRENCY=25 CAPACITY=250 pnpm --filter @maple/api load-test:event
+```
+
+Many buyers check out for one event at once through the real API, and the Stripe stand-in
+sends signed webhooks for each payment. It reports checkout and payment timings, checks
+nothing oversells, and counts buyers turned away by the per-page rate limit. Results and the
+open decision are in `docs/fundraising/mutt-strut.md`.

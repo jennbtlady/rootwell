@@ -18,6 +18,7 @@ export function StartPageForm({
   initialTeam,
   initialFirst,
   initialLast,
+  initialTitle = "",
 }: {
   campaignSlug: string;
   orgId: string;
@@ -27,11 +28,12 @@ export function StartPageForm({
   initialTeam: string;
   initialFirst: string;
   initialLast: string;
+  initialTitle?: string;
 }) {
   const router = useRouter();
   const [first, setFirst] = useState(initialFirst);
   const [last, setLast] = useState(initialLast);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [goal, setGoal] = useState("250");
   const [story, setStory] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);

@@ -7,6 +7,12 @@ export const RATE_LIMITS = {
   checkoutVisitor: { limit: 10, windowSeconds: 600 },
   /** All visitors on one giving page. Stops a spread-out card-testing burst. */
   checkoutPage: { limit: 100, windowSeconds: 600 },
+  /**
+   * All visitors on one event or campaign page. Higher, because a walk morning brings real
+   * rushes: the event-night load test turned buyers away at 100 (Jenn, 2026-12-31). The
+   * per-visitor limit, the bot check and the spike warning still apply.
+   */
+  checkoutBusyPage: { limit: 600, windowSeconds: 600 },
   /** One visitor opening board links. Stops guessing link tokens. */
   boardVisitor: { limit: 60, windowSeconds: 60 },
   /** One organization sending thank-you or statement emails in bulk. */

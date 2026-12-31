@@ -47,7 +47,7 @@ export const peerPublic = new Hono<ApiEnv>()
     const blocked = await checkoutGuard(c, `c:${slug}`, body.botCheck, async () => {
       const x = await withPublic(getDb(), (tx) => publicCampaign(tx, slug));
       return x ? { orgId: x.orgId, title: x.name } : null;
-    });
+    }, "checkoutBusyPage");
     if (blocked) return blocked;
 
     const campaign = await withPublic(getDb(), (tx) => publicCampaign(tx, slug));

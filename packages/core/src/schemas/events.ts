@@ -27,6 +27,11 @@ export const eventInput = z.object({
   publicOn: z.boolean().default(false),
   askDonation: z.boolean().default(true),
   walkersMakePages: z.boolean().default(false),
+  /** In the public "branding" bucket, in the organization's own folder. */
+  headerImagePath: z
+    .string()
+    .regex(/^[0-9a-f-]{36}\/[a-z0-9-]+\.(png|jpe?g|webp)$/, "Upload the image again")
+    .nullish(),
 });
 export type EventInput = z.infer<typeof eventInput>;
 
@@ -75,6 +80,8 @@ export const eventCheckoutRequest = z.object({
     .max(20, "Buy 20 tickets or fewer at a time"),
   donation: z.coerce.number().min(0).max(MAX_ONLINE_GIFT).default(0).transform((v) => Math.round(v * 100) / 100),
   coverFee: z.boolean().default(false),
+  /** The walk flow (milestone 3): after paying, go straight on to making a fundraising page. */
+  makePage: z.boolean().default(false),
   botCheck: z.string().max(4096).optional(),
 });
 export type EventCheckoutRequest = z.infer<typeof eventCheckoutRequest>;

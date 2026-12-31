@@ -2,6 +2,16 @@
 
 What changed, newest first, in plain language. Details live in `docs/`.
 
+## The walk, end to end (2026-12-31, branch `fundraising/walk-flow`)
+
+- **Register and raise money in one go.** For a walk linked to a campaign, a walker buys
+  their entry, then goes straight on to making their fundraising page, with their name and
+  email already filled in.
+- **Header photos** for campaign and event pages.
+- **Ticket sale dates** on the event setup screen.
+- **An event-night load test.** No ticket sells twice past capacity; see
+  `docs/fundraising/mutt-strut.md` for the timings and one limit to decide on.
+
 ## Events and tickets (2026-12-31, branch `fundraising/events`)
 
 - **Events.** Fundraising, Events: date, place or online link, capacity, and a page on the web.

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { CodingRow, PublicCampaignRow } from "@maple/core/services";
 import { api, errorMessage } from "@/lib/api";
 import { Alert, AlertDescription, Button, Card, Checkbox, CopyButton, FormField, Heading, Input, Select, Textarea, useToast } from "@/components/ui";
+import { HeaderImageUpload } from "@/components/settings/header-image-upload";
 
 const slugify = (s: string) =>
   s
@@ -29,6 +30,7 @@ export function CampaignPublicForm({ orgId, campaign, funds, canEdit, origin }: 
   const [showLeaderboard, setShowLeaderboard] = useState(campaign.showLeaderboard);
   const [approvePagesFirst, setApprove] = useState(campaign.approvePagesFirst);
   const [yearRound, setYearRound] = useState(campaign.yearRound);
+  const [headerImagePath, setHeader] = useState<string | null>(campaign.headerImagePath);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const link = `${origin}/c/${slug}`;
@@ -42,7 +44,7 @@ export function CampaignPublicForm({ orgId, campaign, funds, canEdit, origin }: 
       json: {
         slug: slug || null,
         story: story || null,
-        headerImagePath: campaign.headerImagePath,
+        headerImagePath,
         publicOn,
         showLeaderboard,
         approvePagesFirst,
@@ -91,6 +93,7 @@ export function CampaignPublicForm({ orgId, campaign, funds, canEdit, origin }: 
           <FormField id="cp-story" label="Story" optional help="What the campaign is for, in a few sentences.">
             {(f) => <Textarea {...f} rows={5} maxLength={5000} value={story} onChange={(e) => setStory(e.target.value)} />}
           </FormField>
+          <HeaderImageUpload orgId={orgId} value={headerImagePath} onChange={setHeader} disabled={!canEdit} />
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField id="cp-goal" label="Goal" optional error={errors.goalAmount}>
               {(f) => <Input {...f} inputMode="numeric" insertBefore="$" value={goal} onChange={(e) => setGoal(e.target.value)} />}
