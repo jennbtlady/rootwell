@@ -2,6 +2,22 @@
 
 What changed, newest first, in plain language. Details live in `docs/`.
 
+## People raising money for you (2026-12-31, branch `fundraising/mutt-strut`)
+
+- **Campaigns on the web.** Fundraising, Campaigns: put a campaign on the web with its own
+  page, story, goal and progress bar.
+- **Supporters make their own pages,** alone or in teams, from the campaign's page. They sign
+  up with their own account and see only their own pages.
+- **Leaderboards and team totals,** which you can turn off.
+- **Every gift through a supporter's page** is credited to the donor, the supporter and their
+  team. You see each supporter's total and the new donors they brought in.
+- **Moderation.** Pages go live right away, or wait for your approval if you choose. Hide or
+  put back any page.
+- **Supporters get an email** for each gift on their page, and a page of their own with their
+  total, their donors and words to share.
+
+See `docs/fundraising/mutt-strut.md`.
+
 ## CRM and Fundraising, two sides of the app (2026-11-12, branch `fundraising/app-switch`)
 
 - **A switch in the header** reads "CRM | Fundraising", for organizations with online giving.

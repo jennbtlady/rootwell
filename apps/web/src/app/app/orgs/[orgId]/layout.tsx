@@ -38,7 +38,7 @@ export default async function OrgLayout({ params, children }: LayoutProps<"/app/
           </Link>
         )}
       </div>
-      <PrimaryNav orgId={orgId} boardOnly={boardOnly} />
+      <PrimaryNav orgId={orgId} boardOnly={boardOnly} peer={org.modules.includes("peer_fundraising")} />
       {billing && <BillingBanner orgId={orgId} billing={billing} role={org.role} />}
       <div className="min-w-0">{children}</div>
     </div>

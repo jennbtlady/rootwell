@@ -88,6 +88,19 @@ export const HELP: HelpArticle[] = [
     ],
   },
   {
+    slug: "people-raising-money",
+    title: "People raising money for you",
+    summary: "Supporters make their own fundraising pages for a walk, a birthday or a memorial.",
+    topic: "Connections",
+    sections: [
+      { steps: ["Add a campaign in Settings, Funds, campaigns, appeals.", "Switch to Fundraising at the top of the page, open Campaigns, and choose the campaign.", "Give it a web address, a story and a goal. Check On the web, and Save.", "Share the campaign's link. Supporters press Start your fundraising page."] },
+      { heading: "What supporters see", text: ["Supporters sign up with their own email and password. They see only their own pages: their total, who gave, and messages they can copy to share. They never see your donor records."] },
+      { heading: "Teams", text: ["A supporter can start a team or join one. A team's total is the sum of its members' pages."] },
+      { heading: "Keeping pages tidy", text: ["Pages go live right away. To look at each one first, check Approve new pages first on the campaign. You can hide any page, and put it back later."] },
+      { heading: "Thanking fundraisers", text: ["In the Fundraisers list, choose the number of donors to see who each supporter brought in. New donors are marked, so you can welcome them."] },
+    ],
+  },
+  {
     slug: "online-giving",
     title: "Taking gifts online with Stripe",
     summary: "A giving page that adds each gift to your records for you.",

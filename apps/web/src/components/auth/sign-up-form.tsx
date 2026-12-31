@@ -9,7 +9,7 @@ import { anchorClass } from "@/components/ui/text";
 import { BOT_CHECK_WAIT, useBotCheck } from "@/components/bot-check";
 import { friendlyAuthError } from "./messages";
 
-export function SignUpForm() {
+export function SignUpForm({ next = "/app" }: { next?: string }) {
   const router = useRouter();
   // Kept for the "Check your email" message after sending.
   const [email, setEmail] = useState("");
@@ -40,7 +40,7 @@ export function SignUpForm() {
       password,
       options: {
         data: { full_name: fullName.trim() },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         captchaToken: bot.token ?? undefined,
       },
     });
@@ -48,7 +48,7 @@ export function SignUpForm() {
     bot.reset();
     if (error) return setError(friendlyAuthError(error.message));
     if (data.session) {
-      router.push("/app");
+      router.push(next);
       router.refresh();
       return;
     }

@@ -1,6 +1,6 @@
 import { systemClaims, withRls } from "@maple/db";
 import { buildReceipt, buildTributeNotice, resolvedReceipts } from "@maple/core";
-import { markTributeNotified, receiptJob, recordReceipt } from "@maple/core/services";
+import { fundraiserNoticeTarget, markTributeNotified, receiptJob, recordReceipt } from "@maple/core/services";
 import { getDb } from "../db";
 import { signManageLink } from "../integrations/crypto";
 import { getMailer, textToHtml } from "./mailer";
@@ -56,4 +56,28 @@ export async function sendGiftEmails(orgId: string, giftId: string): Promise<{ r
     }
   }
   return { receipt, tribute };
+}
+
+/**
+ * Tells a supporter their page got a gift (the Mutt Strut stage): who gave, how much, and a
+ * link to their dashboard to say thanks. From the organization's name. Never throws.
+ */
+export async function sendFundraiserNotice(orgId: string, pageId: string, giftId: string): Promise<"sent" | "failed" | "none"> {
+  try {
+    const db = getDb();
+    const claims = systemClaims(orgId);
+    const [target, job] = await withRls(db, claims, (tx) => Promise.all([fundraiserNoticeTarget(tx, orgId, pageId), receiptJob(tx, orgId, giftId)]));
+    if (!target || !job) return "none";
+    const usd = (job.gift.amountCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+    const text = [
+      target.firstName ? `Hi ${target.firstName},` : "Hello,",
+      `${job.donorName ?? "Someone"} just gave ${usd} through your page "${target.title}". Thank you for raising money for ${job.org.name}.`,
+      `See your total and say thanks: ${appOrigin()}/fundraise`,
+      `Your page: ${appOrigin()}/f/${target.slug}`,
+    ].join("\n\n");
+    await getMailer().send({ to: target.email, subject: `New gift on your page: ${usd}`, text, html: textToHtml(text), fromName: job.org.name, replyTo: resolvedReceipts(job.settings, job.org).replyTo ?? undefined });
+    return "sent";
+  } catch {
+    return "failed";
+  }
 }

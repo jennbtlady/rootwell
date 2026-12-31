@@ -94,6 +94,13 @@ describe.skipIf(!hasDb)("billing and read-only access", () => {
              (select sum(amount)::text from gifts where org_id = ${sampleId} and gift_type = 'refund') as refunds,
              (select bool_and(allow_tribute and allow_message) from donation_pages where org_id = ${sampleId}) as page`)))[0];
     expect(extras).toEqual({ tributes: 1, messages: 1, refunds: "-10.00", page: true });
+    // People raising money for it: a campaign on the web, two pages on one team, gifts credited.
+    const peer = (await as(db, owner, (tx) => tx.execute(sql`
+      select (select count(*) from fundraiser_pages where org_id = ${sampleId})::int as pages,
+             (select count(*) from fundraiser_teams where org_id = ${sampleId})::int as teams,
+             (select count(*) from gifts where org_id = ${sampleId} and fundraiser_page_id is not null)::int as credited,
+             (select bool_or(public_on) from campaigns where org_id = ${sampleId}) as on_web`)))[0];
+    expect(peer).toEqual({ pages: 2, teams: 1, credited: 3, on_web: true });
     await db.execute(sql`delete from organizations where id = ${sampleId}`);
     await db.execute(sql`delete from auth.users where id = ${owner.id}`);
   });

@@ -24,6 +24,8 @@ export function GiveForm({
   allowTribute = false,
   allowMessage = false,
   embedded = false,
+  checkoutPath,
+  extra,
 }: {
   slug: string;
   orgName: string;
@@ -35,6 +37,10 @@ export function GiveForm({
   allowTribute?: boolean;
   allowMessage?: boolean;
   embedded?: boolean;
+  /** Where to start checkout. Defaults to this giving page's. Campaign pages use their own. */
+  checkoutPath?: string;
+  /** More fields for the checkout, such as which supporter page the gift is for. */
+  extra?: Record<string, string>;
 }) {
   const [choice, setChoice] = useState<string>(String(amounts[1] ?? amounts[0] ?? ""));
   const [other, setOther] = useState("");
@@ -77,7 +83,7 @@ export function GiveForm({
     if (bot.required && !bot.token) return setError(BOT_CHECK_WAIT);
     setPending(true);
     setError(null);
-    const res = await fetch(`/api/v1/public/give/${slug}/checkout`, {
+    const res = await fetch(checkoutPath ?? `/api/v1/public/give/${slug}/checkout`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -89,6 +95,7 @@ export function GiveForm({
         tribute: allowTribute && tributeOn ? { kind: tributeKind, honoreeName: honoree, notifyName: notifyName || null, notifyEmail: notifyEmail || null } : null,
         message: allowMessage && message.trim() ? message.trim() : null,
         botCheck: bot.token ?? undefined,
+        ...extra,
       }),
     });
     if (!res.ok) {

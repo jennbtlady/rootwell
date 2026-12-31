@@ -15,6 +15,10 @@ export type E2EState = {
   orgName: string;
   owner: { email: string; password: string; id: string };
   staff: { email: string; password: string; id: string };
+  /** A supporter account (the Mutt Strut stage): signed in, but a member of no organization. */
+  supporter: { email: string; password: string; id: string };
+  /** A campaign with people raising money for it, not yet on the web. */
+  campaignId: string;
 };
 
 export default async function globalSetup() {
@@ -34,6 +38,7 @@ export default async function globalSetup() {
   };
   const owner = await mk("owner");
   const staff = await mk("staff");
+  const supporter = await mk("supporter");
 
   const sql = postgres(dbUrl, { max: 1 });
   const orgName = `E2E Pantry ${run}`;
@@ -45,9 +50,12 @@ export default async function globalSetup() {
   const orgId = created[0]?.id;
   if (!orgId) throw new Error("could not create the e2e organization");
   await sql`insert into org_memberships (org_id, user_id, role, status, accepted_at) values (${orgId}, ${staff.id}, 'staff', 'active', now())`;
+  // People raising money for you is turned on by Noble Maple; the test organization has it.
+  await sql`insert into organization_modules (org_id, module) values (${orgId}, 'peer_fundraising') on conflict do nothing`;
+  const camp = await sql<{ id: string }[]>`insert into campaigns (org_id, name, goal_amount) values (${orgId}, ${`E2E Walk ${run}`}, 5000) returning id`;
   await sql.end();
 
-  const state: E2EState = { run, orgId, orgName, owner, staff };
+  const state: E2EState = { run, orgId, orgName, owner, staff, supporter, campaignId: camp[0]!.id };
   mkdirSync("e2e/.state", { recursive: true });
   writeFileSync("e2e/.state/state.json", JSON.stringify(state, null, 2));
 }

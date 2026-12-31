@@ -16,6 +16,11 @@ its own main areas. The rule is in `docs/navigation-standard.md`. The switch is 
 |---|---|---|---|
 | Overview | `/fundraising` | none | Setup steps, raised online this year, monthly donors, latest online gifts (each links to the donor in the CRM) |
 | Giving pages | `/fundraising/pages` | Giving pages, Animals to sponsor | Giving pages and their editor, the animals list |
+| Campaigns (people raising money module only) | `/fundraising/campaigns` | none | Each campaign's public page settings, its supporters' pages and teams, moderation, and the donors each page brought in |
+
+Public pages: `/c/<campaign>`, `/f/<supporter page>`, `/t/<team>`. Supporters (not staff) have
+their own small area at `/fundraise`: their pages, and one page to manage each. It has only a
+logo and Sign out, and nothing in it reaches an organization's records.
 
 Campaigns, People raising money and Events join this list as they are built (brief Phases 3
 and 4). One-time setup stays in Settings, under "Fundraising setup".
