@@ -40,7 +40,7 @@ export const eventsPublic = new Hono<ApiEnv>()
     const blocked = await checkoutGuard(c, `e:${slug}`, body.botCheck, async () => {
       const e = await withPublic(getDb(), (tx) => publicEvent(tx, slug));
       return e ? { orgId: e.orgId, title: e.title } : null;
-    });
+    }, "checkoutBusyPage");
     if (blocked) return blocked;
 
     const e = await withPublic(getDb(), (tx) => publicEvent(tx, slug));

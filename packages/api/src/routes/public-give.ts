@@ -114,14 +114,15 @@ export async function checkoutGuard(
   key: string,
   botCheck: string | undefined,
   findForAlert: () => Promise<{ orgId: string; title: string } | null>,
+  pageLimit: "checkoutPage" | "checkoutBusyPage" = "checkoutPage",
 ): Promise<Response | null> {
   const ip = clientIp((n) => c.req.header(n));
   const limited = await withPublic(getDb(), async (tx) => {
     if (!(await hitRateLimit(tx, "checkoutVisitor", visitorKey(ip)))) return RATE_LIMITS.checkoutVisitor.windowSeconds;
-    if (!(await hitRateLimit(tx, "checkoutPage", key))) return -RATE_LIMITS.checkoutPage.windowSeconds;
+    if (!(await hitRateLimit(tx, pageLimit, key))) return -RATE_LIMITS[pageLimit].windowSeconds;
     return 0;
   });
-  if (limited < 0) await warnAboutSpike(key, findForAlert);
+  if (limited < 0) await warnAboutSpike(key, findForAlert, pageLimit);
   if (limited) return tooManyRequests(c, Math.abs(limited));
   let human: boolean;
   try {
@@ -139,13 +140,13 @@ export async function checkoutGuard(
  * cards. Warn the organization's owners and admins, at most once in six hours per page. Never
  * fails the request.
  */
-async function warnAboutSpike(slug: string, find: () => Promise<{ orgId: string; title: string } | null>): Promise<void> {
+async function warnAboutSpike(slug: string, find: () => Promise<{ orgId: string; title: string } | null>, pageLimit: "checkoutPage" | "checkoutBusyPage" = "checkoutPage"): Promise<void> {
   try {
     const page = await find();
     if (!page) return;
     if (!(await withPublic(getDb(), (tx) => hitRateLimit(tx, "spikeAlertPage", slug)))) return;
     const people = await withRls(getDb(), systemClaims(page.orgId), (tx) => alertRecipients(tx, page.orgId));
-    const { limit, windowSeconds } = RATE_LIMITS.checkoutPage;
+    const { limit, windowSeconds } = RATE_LIMITS[pageLimit];
     const text = [
       `Your giving page "${page.title}" had more than ${limit} checkouts started in ${windowSeconds / 60} minutes, so Rootwell is slowing it down for a few minutes.`,
       "This can be a busy event night. It can also be someone testing stolen card numbers.",

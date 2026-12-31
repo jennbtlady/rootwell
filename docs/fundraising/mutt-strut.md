@@ -193,10 +193,13 @@ email: it never signs anyone in.
 |---|---|
 | 150 buyers, 20 at a time, capacity 120 | 100 bought, 50 turned away by the per-page limit. Checkout start: p50 52 ms, p95 104 ms. Payment recorded: p50 120 ms, p95 150 ms. No errors. |
 | 90 buyers, 30 at a time, capacity 60 | 60 bought, 30 told "sold out". No overselling. Every paid order has its gift. |
+| After raising the event limit to 600: 300 buyers, 25 at a time, capacity 250 | 250 bought, 50 told "sold out", none turned away. Checkout start: p50 68 ms, p95 124 ms. Payment recorded: p50 145 ms, p95 176 ms. No overselling, no errors. |
 
-**Finding:** the card-testing limit of 100 checkouts per page per 10 minutes
-(`RATE_LIMITS.checkoutPage`, launch review) turns real buyers away when more than 100 people
-buy in 10 minutes, as on a walk morning. Waiting for Jenn's decision.
+**Finding and decision:** the card-testing limit of 100 checkouts per page per 10 minutes
+(`RATE_LIMITS.checkoutPage`, launch review) turned real buyers away when more than 100 people
+bought in 10 minutes, as on a walk morning. Jenn chose (2026-12-31) a separate limit of 600
+per 10 minutes for event and campaign pages (`checkoutBusyPage`); giving pages keep 100. The
+per-visitor limit, the bot check and the spike warning still apply.
 
 ### Not built
 

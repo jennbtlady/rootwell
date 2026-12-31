@@ -10,6 +10,8 @@ to switch on when the hosted accounts exist.
 |---|---|---|---|
 | Starting a checkout on a giving page | Visitor | 10 per 10 minutes | `packages/api/src/routes/public-give.ts` |
 | Starting a checkout on a giving page | Giving page | 100 per 10 minutes | same |
+| Buying tickets, or giving on a campaign, supporter or team page | Visitor | 10 per 10 minutes | `routes/events-public.ts`, `routes/peer-public.ts` |
+| Buying tickets, or giving on a campaign, supporter or team page | Event or campaign | 600 per 10 minutes (`checkoutBusyPage`) | same |
 | Opening a board link | Visitor | 60 per minute | `apps/web/src/app/board/[token]/page.tsx` |
 | Emailing thank-yous or year-end statements | Organization | 10 sends per hour | `packages/api/src/routes/reporting.ts` |
 
@@ -20,6 +22,10 @@ and try again." The board page shows the same sentence.
 
 The per-page limit is the one that stops card testing spread across many addresses. If a
 big event ever needs more than 100 gifts in 10 minutes on one page, raise it there.
+
+Events and campaigns have their own, higher limit (Jenn, 2026-12-31). The event-night load
+test turned real buyers away at 100 in 10 minutes, as a walk morning could. The per-visitor
+limit, the bot check and the spike warning still apply to them.
 
 ## How it works
 

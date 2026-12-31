@@ -113,7 +113,7 @@ async function main() {
     console.log(`Checkout start: p50 ${pct(startMs, 50)} ms, p95 ${pct(startMs, 95)} ms, max ${pct(startMs, 100)} ms`);
     console.log(`Payment recorded (webhook): p50 ${pct(webhookMs, 50)} ms, p95 ${pct(webhookMs, 95)} ms, ${webhookErrors} errors`);
     console.log(`Tickets sold ${counts.attendees} of ${CAPACITY}; paid orders ${counts.paid}; gifts recorded ${counts.gifts}`);
-    console.log(`Per-page limit in force: ${RATE_LIMITS.checkoutPage.limit} checkouts per ${RATE_LIMITS.checkoutPage.windowSeconds / 60} minutes`);
+    console.log(`Per-page limit in force for events: ${RATE_LIMITS.checkoutBusyPage.limit} checkouts per ${RATE_LIMITS.checkoutBusyPage.windowSeconds / 60} minutes`);
     if (counts.attendees > CAPACITY) throw new Error(`OVERSOLD: ${counts.attendees} tickets for capacity ${CAPACITY}`);
     if (counts.paid !== counts.gifts) throw new Error("A paid order has no gift, or a gift has no order");
     console.log("No overselling. Every paid order has its gift.");
