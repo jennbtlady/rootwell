@@ -31,12 +31,14 @@ export function sideFor(path: string, orgId: string): "crm" | "fundraising" {
   return path === `/app/orgs/${orgId}/fundraising` || path.startsWith(`/app/orgs/${orgId}/fundraising/`) ? "fundraising" : "crm";
 }
 
-export function PrimaryNav({ orgId, boardOnly = false }: { orgId: string; boardOnly?: boolean }) {
+export function PrimaryNav({ orgId, boardOnly = false, peer = false }: { orgId: string; boardOnly?: boolean; peer?: boolean }) {
   const path = usePathname();
   const base = `/app/orgs/${orgId}`;
   const fundraising: Area[] = [
     { key: "fr-overview", label: "Overview", href: `${base}/fundraising`, match: [], icon: ICONS.overview },
     { key: "fr-pages", label: "Giving pages", href: `${base}/fundraising/pages`, match: [`${base}/fundraising/pages`, `${base}/fundraising/animals`], icon: ICONS.pages },
+    // People raising money for you (the Mutt Strut stage), with that module only.
+    ...(peer ? [{ key: "fr-campaigns", label: "Campaigns", href: `${base}/fundraising/campaigns`, match: [`${base}/fundraising/campaigns`], icon: ICONS.donors }] : []),
   ];
   const all: Area[] = [
     { key: "home", label: "Home", href: base, match: [`${base}/setup`], icon: ICONS.home },

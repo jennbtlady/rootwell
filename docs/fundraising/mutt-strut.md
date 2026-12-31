@@ -59,3 +59,63 @@ New storage: none. Photos use the existing public image folder of each organizat
 - **Pages go live right away** by default. Staff can edit or hide any page, and can switch a
   campaign to approve-first.
 - **Three milestones,** each its own pull request, as above.
+
+## Milestone 1 built: people raising money for you (2026-12-31)
+
+| Brief item | Where | Status |
+|---|---|---|
+| Campaigns with goal, dates, story, image, progress bar | Fundraising, Campaigns; public page `/c/<address>`; `campaigns` public columns | Built. Staff put a campaign on the web with a web address. The header image field is stored; uploading one from the screen comes with milestone 3. |
+| Supporters make a page in a few steps; it matches or makes a donor record | `/fundraise/start/<campaign>`; `createSupporterPage` in `packages/core/src/services/peer.ts` | Built. Name, title, goal, story, photo, team. Matched by name and email, like online gifts. |
+| Teams: start or join; team totals | `/t/<address>`; `fundraiser_teams` | Built. A team's total is the sum of its members' pages. A gift on a team page is credited to the captain's page. |
+| Leaderboards, which can be turned off | The campaign's public page | Built. Top 10 pages and team totals. |
+| Year-round campaign | "Year-round" switch on a campaign | Built: no end date shown, and a line inviting birthday, memorial and challenge pages. |
+| Moderation: approve, edit or hide; approve-first or publish-immediately per campaign | Fundraising, Campaigns, one campaign | Built. Pages go live right away by default. Staff approve, hide and put back pages and teams; the API also lets staff fix a page's title, story and goal. |
+| Supporter dashboard: total, donors, share link, suggested messages | `/fundraise` and `/fundraise/pages/<id>` | Built, with copy buttons. Supporters get an email for each gift. |
+| Each gift credits the donor, the fundraiser and the team; staff see each fundraiser's total and the donors they brought in | `gifts.fundraiser_page_id`; the Fundraisers table | Built. New donors are marked. Refunds come off the page's total. |
+
+### Supporter accounts
+
+A supporter signs up with the ordinary sign-up page, from a campaign's "Start your fundraising
+page" button, and comes back to it after signing in. They hold no membership in any
+organization: the database lets them read and edit only the pages they own
+(`owner_user_id`) and the teams they captain, and change only their words, photo, goal and
+team. New pages and teams, and the totals and donor lists a supporter sees, run as the system
+actor for the campaign's organization after the API checks the supporter owns the page.
+Public pages show donors as first name and last initial, never amounts.
+
+Supporter photos go into the organization's public image folder, named for the supporter's
+account (`{org}/s-{user}-{random}`); a storage rule allows nothing else.
+
+### Seed
+
+The sample organization (a food pantry) has its Spring appeal on the web as a walk, with two
+fundraiser pages on team "Shelf Stockers", and its two sample online gifts (and a refund)
+credited to them. It has the people-raising-money module turned on.
+
+### Tests
+
+- `packages/api/test/peer.test.ts`: the module gate, putting a campaign on the web, pages and
+  teams, supporters kept to their own pages and out of donor records, gifts credited to page
+  and team, the "new gift" email, staff totals and new donors, approve-first, hiding, refunds,
+  taking a campaign off the web.
+- `packages/api/test/routes.test.ts`: the new staff routes refuse another organization.
+- `packages/db/test/billing.test.ts`: the sample organization's walk.
+- `apps/web/e2e/fundraising-peer.spec.ts`: owner, supporter on a phone, donor on a phone, the
+  supporter's dashboard and staff moderation, with accessibility scans.
+
+### Also fixed
+
+- Signing in from a link that needs it (a supporter's "start your page") now returns there.
+  The server sent anyone already signed in from the sign-in page to `/app`, and the sign-in
+  form's own refresh reached it first.
+- Refund entries now carry the fundraiser credit of the gift they reverse.
+
+### Rollback
+
+Migration `0016_peer_fundraising`: drop `fundraiser_pages`, `fundraiser_teams`, the
+`fundraiser_page_status` type, the new `campaigns` columns, and `fundraiser_page_id` on `gifts`
+and `recurring_plans`. In `custom/0021_peer.sql` and `0100_peer_privileges.sql`: drop the
+`app.public_campaign`, `app.public_fundraiser_page`, `app.public_team`, `app.raised_for_*`,
+`app.public_name`, `app.supporter_*_names`, `app.fundraiser_owner`, `app.guard_fundraiser_*` and
+`app.sample_team_pages` functions and their triggers, and the two `branding_supporter_*`
+storage policies.

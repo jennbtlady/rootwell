@@ -239,3 +239,31 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function app.fundraiser_owner(uuid, uuid) from public;
 grant execute on function app.raised_for_page(uuid), app.raised_for_campaign(uuid), app.raised_for_team(uuid) to authenticated;
+
+-- The sample organization shows people raising money for it (CLAUDE.md rule 6): its spring
+-- campaign is on the web as a walk, two donors run pages on one team, and the two sample
+-- online gifts (and the refund of one) came through those pages. A trigger on the sample's
+-- second online gift, named to run after app.sample_refund (0020) so the refund exists.
+create or replace function app.sample_team_pages() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_key text := left(replace(new.org_id::text, '-', ''), 10); v_team uuid; v_a uuid; v_b uuid; v_c1 uuid; v_c2 uuid;
+begin
+  if not exists (select 1 from organizations where id = new.org_id and sample_org_enabled) or new.campaign_id is null then return new; end if;
+  insert into organization_modules (org_id, module) values (new.org_id, 'peer_fundraising') on conflict do nothing;
+  update campaigns set slug = 'sample-walk-' || v_key, public_on = true, story = 'Walk with us in May. Every dollar stocks the pantry shelves for a family.', fund_id = new.fund_id
+   where id = new.campaign_id;
+  select constituent_id into v_c1 from gifts where org_id = new.org_id and external_id = 'ch_sample_1';
+  v_c2 := new.constituent_id;
+  insert into fundraiser_teams (org_id, campaign_id, name, slug) values (new.org_id, new.campaign_id, 'Shelf Stockers', 'shelf-stockers-' || v_key) returning id into v_team;
+  insert into fundraiser_pages (org_id, campaign_id, constituent_id, team_id, slug, title, story, goal_amount, approved_at)
+  values (new.org_id, new.campaign_id, v_c1, v_team, 'sample-page-a-' || v_key, 'Walking for my neighbors', 'I volunteer on Saturdays. Help me fill the shelves.', 500, now())
+  returning id into v_a;
+  insert into fundraiser_pages (org_id, campaign_id, constituent_id, team_id, slug, title, goal_amount, approved_at)
+  values (new.org_id, new.campaign_id, v_c2, v_team, 'sample-page-b-' || v_key, 'My first pantry walk', 250, now())
+  returning id into v_b;
+  update gifts set fundraiser_page_id = v_a where org_id = new.org_id and external_id = 'ch_sample_1';
+  update gifts set fundraiser_page_id = v_b where org_id = new.org_id and external_id in ('ch_sample_2', 're_sample_1');
+  return new;
+end $$;
+drop trigger if exists sample_team_pages on gifts;
+create trigger sample_team_pages after insert on gifts for each row when (new.external_id = 'ch_sample_2') execute function app.sample_team_pages();

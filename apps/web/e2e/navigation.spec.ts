@@ -55,7 +55,7 @@ test.describe("navigation standard", () => {
     await page.waitForURL(`**${org}/fundraising`);
     await expect(sw.getByRole("link", { name: "Fundraising" })).toHaveAttribute("aria-current", "page");
     const fr = page.getByRole("navigation", { name: "Fundraising", exact: true }).filter({ visible: true });
-    await expect(fr.getByRole("link")).toHaveText(["Overview", "Giving pages"]);
+    await expect(fr.getByRole("link")).toHaveText(["Overview", "Giving pages", "Campaigns"]);
     await expect(fr.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 
     // Settings keeps only the one-time setup; old giving page addresses still work.
@@ -77,7 +77,7 @@ test.describe("navigation standard", () => {
     await signIn(page, s.owner);
     await page.goto(`${org}/fundraising`);
     const bar = page.getByRole("navigation", { name: "Fundraising", exact: true }).filter({ visible: true });
-    await expect(bar.getByRole("link")).toHaveText(["Overview", "Giving pages"]);
+    await expect(bar.getByRole("link")).toHaveText(["Overview", "Giving pages", "Campaigns"]);
     await expect(page.getByRole("navigation", { name: "Switch app" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     await expectAccessible(page, "fundraising overview on a phone");

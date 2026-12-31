@@ -8,6 +8,6 @@ export default async function globalTeardown() {
   const s = JSON.parse(readFileSync("e2e/.state/state.json", "utf8")) as E2EState;
   const sql = postgres(process.env.DATABASE_URL, { max: 1 });
   await sql`delete from organizations where id = ${s.orgId}`;
-  await sql`delete from auth.users where id in (${s.owner.id}, ${s.staff.id})`;
+  await sql`delete from auth.users where id in (${s.owner.id}, ${s.staff.id}, ${s.supporter.id})`;
   await sql.end();
 }

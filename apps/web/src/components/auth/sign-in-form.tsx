@@ -92,7 +92,7 @@ export function SignInForm({ next, initialError }: { next: string; initialError?
 
       <p className="text-center text-30 text-text-weak">
         New here?{" "}
-        <Link href="/sign-up" className={anchorClass}>
+        <Link href={next === "/app" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`} className={anchorClass}>
           Create an account
         </Link>
       </p>

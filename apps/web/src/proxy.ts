@@ -30,9 +30,10 @@ export async function proxy(request: NextRequest) {
 
   const redirectWithCookies = (to: string) => {
     const target = request.nextUrl.clone();
-    target.pathname = to;
-    target.search = "";
-    if (to === "/sign-in" && path !== "/") target.searchParams.set("next", path);
+    const [pathname, search] = to.split("?");
+    target.pathname = pathname!;
+    target.search = search ? `?${search}` : "";
+    if (to === "/sign-in" && path !== "/") target.searchParams.set("next", path + request.nextUrl.search);
     const r = NextResponse.redirect(target);
     response.cookies.getAll().forEach((c) => r.cookies.set(c));
     return r;
@@ -40,8 +41,14 @@ export async function proxy(request: NextRequest) {
 
   // Whole path segments only: "/apple-icon.png" must not count as "/app".
   const under = (p: string) => path === p || path.startsWith(`${p}/`);
-  if (!signedIn && (under("/app") || under("/mfa") || under("/account"))) return redirectWithCookies("/sign-in");
-  if (signedIn && (path === "/sign-in" || path === "/sign-up")) return redirectWithCookies("/app");
+  if (!signedIn && (under("/app") || under("/mfa") || under("/account") || under("/fundraise"))) return redirectWithCookies("/sign-in");
+  // Signed in already: go where the sign-in was for (a supporter's fundraising page, say),
+  // never off this site. The form's own refresh lands here right after signing in.
+  if (signedIn && (path === "/sign-in" || path === "/sign-up")) {
+    const next = request.nextUrl.searchParams.get("next");
+    const safe = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/app";
+    return redirectWithCookies(safe);
+  }
   return response;
 }
 
