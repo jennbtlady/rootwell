@@ -156,6 +156,8 @@ export const gifts = pgTable(
      * donor; the fundraiser, and their team, are credited.
      */
     fundraiserPageId: uuid("fundraiser_page_id"),
+    /** The event order this gift pays for: tickets and any added gift (milestone 2). */
+    eventOrderId: uuid("event_order_id"),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     postedBy: uuid("posted_by"),
     ...rowMeta,

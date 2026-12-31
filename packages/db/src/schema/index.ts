@@ -14,3 +14,4 @@ export * from "./integrations";
 export * from "./rate-limits";
 export * from "./modules";
 export * from "./peer";
+export * from "./events";

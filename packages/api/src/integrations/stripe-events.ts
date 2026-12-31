@@ -12,6 +12,7 @@ import {
   recordPayoutBatch,
   recordReversal,
   recordWebhookEvent,
+  markOrderPaid,
   isFirstPayment,
   tributeFromMetadata,
   type OnlineDonor,
@@ -19,6 +20,7 @@ import {
 import { getDb } from "../db";
 import type { PaymentInfo, StripeGateway } from "./stripe-gateway";
 import { sendFundraiserNotice, sendGiftEmails } from "../email/receipts";
+import { sendTicketEmail } from "../email/tickets";
 
 type Outcome = { outcome: string; needsAttention?: boolean };
 
@@ -95,6 +97,18 @@ async function handle(gw: StripeGateway, orgId: string, account: string, event: 
       const pi = String(obj.payment_intent ?? "");
       if (!pi) return { outcome: "no payment on this checkout", needsAttention: true };
       const p = await gw.paymentDetails(account, pi);
+      // Event tickets (milestone 2): the order becomes paid, with its attendees and one gift.
+      const orderId = (obj.metadata as Record<string, string> | null)?.eventOrderId;
+      if (orderId && /^[0-9a-f-]{36}$/.test(orderId)) {
+        const o = await withRls(db, claims, (tx) =>
+          markOrderPaid(tx, orgId, orderId, { chargeId: p.chargeId, amountCents: p.amount, feeCents: p.fee, netCents: p.net, paidAt: p.created, donor: donorFrom(p) }),
+        );
+        if (!o) return { outcome: "payment for an event order we do not have", needsAttention: true };
+        if (!o.created) return { outcome: "tickets already recorded" };
+        const sent = o.giftId ? await sendGiftEmails(orgId, o.giftId) : null;
+        const tickets = await sendTicketEmail(orgId, orderId);
+        return { outcome: `tickets bought (${o.attendees})${sent ? emailNote(sent) : ""}${tickets === "failed" ? "; the ticket email did not send" : ""}`, needsAttention: tickets === "failed" || sent?.receipt === "failed" };
+      }
       const r = await withRls(db, claims, (tx) =>
         recordOnlineGift(tx, orgId, {
           externalId: p.chargeId, platform: "stripe", amountCents: p.amount, feeCents: p.fee, netCents: p.net, feeCoveredCents: m.coverFeeCents,

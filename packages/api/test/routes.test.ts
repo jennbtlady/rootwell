@@ -140,6 +140,16 @@ describe.skipIf(!DATABASE_URL)("api routes against the database", () => {
       ["PATCH", `/api/v1/orgs/${orgB}/peer/pages/${randomUUID()}`, { status: "hidden" }],
       ["GET", `/api/v1/orgs/${orgB}/peer/pages/${randomUUID()}/donors`, undefined],
       ["PATCH", `/api/v1/orgs/${orgB}/peer/teams/${randomUUID()}`, { status: "hidden" }],
+      ["GET", `/api/v1/orgs/${orgB}/events`, undefined],
+      ["POST", `/api/v1/orgs/${orgB}/events`, { slug: "intruder-event", title: "Sneaky", startsAt: "2027-01-01T09:00" }],
+      ["GET", `/api/v1/orgs/${orgB}/events/${randomUUID()}`, undefined],
+      ["PUT", `/api/v1/orgs/${orgB}/events/${randomUUID()}`, { slug: "intruder-event", title: "Sneaky", startsAt: "2027-01-01T09:00" }],
+      ["POST", `/api/v1/orgs/${orgB}/events/${randomUUID()}/tickets`, { name: "Sneaky", price: "5" }],
+      ["DELETE", `/api/v1/orgs/${orgB}/events/${randomUUID()}/tickets/${randomUUID()}`, undefined],
+      ["POST", `/api/v1/orgs/${orgB}/events/${randomUUID()}/questions`, { label: "Sneaky", kind: "text" }],
+      ["GET", `/api/v1/orgs/${orgB}/events/${randomUUID()}/guests`, undefined],
+      ["POST", `/api/v1/orgs/${orgB}/events/${randomUUID()}/checkin`, { code: "sneaky" }],
+      ["GET", `/api/v1/orgs/${orgB}/events/${randomUUID()}/report`, undefined],
       ["GET", `/api/v1/orgs/${orgB}/accounting`, undefined],
       ["PUT", `/api/v1/orgs/${orgB}/accounting`, { depositAccount: "Sneaky" }],
       ["GET", `/api/v1/orgs/${orgB}/accounting/export?from=2026-01-01&to=2026-12-31`, undefined],
@@ -150,7 +160,7 @@ describe.skipIf(!DATABASE_URL)("api routes against the database", () => {
     ] as const) {
       const res = await app.request(path, { method, headers: { ...auth(ownerA), ...json }, body: body ? JSON.stringify(body) : undefined });
       // Reads of a foreign org are empty or not found, never a leak; writes are refused.
-      const allowed = method === "GET" && (path.includes("/constituents?") || path.includes("/coding/") || path.endsWith("/batches") || path.endsWith("/health") || path.endsWith("/duplicates") || path.endsWith("/merges") || path.includes("/gifts?") || path.endsWith("/imports") || path.endsWith("/integrations") || path.endsWith("/integrations/health") || path.endsWith("/donation-pages") || path.endsWith("/animals") || path.endsWith("/peer/campaigns") || path.endsWith("/donors")) ? [200, 403, 404] : [403, 404];
+      const allowed = method === "GET" && (path.includes("/constituents?") || path.includes("/coding/") || path.endsWith("/batches") || path.endsWith("/health") || path.endsWith("/duplicates") || path.endsWith("/merges") || path.includes("/gifts?") || path.endsWith("/imports") || path.endsWith("/integrations") || path.endsWith("/integrations/health") || path.endsWith("/donation-pages") || path.endsWith("/animals") || path.endsWith("/peer/campaigns") || path.endsWith("/donors") || path.endsWith("/events") || path.endsWith("/guests") || path.endsWith("/report")) ? [200, 403, 404] : [403, 404];
       expect(allowed, `${method} ${path} -> ${res.status}`).toContain(res.status);
       const text = await res.text();
       if (res.status === 200) expect(text).toMatch(/"items":\[\]|"total":0|"constituents":0|"integrations":\[\]/);

@@ -84,6 +84,9 @@ export type OnlinePayment = {
   tribute?: OnlineTribute | null;
   /** The supporter page that brought the gift in (the Mutt Strut stage). */
   fundraiserPageId?: string | null;
+  /** Event tickets (milestone 2): what guests receive in return, and the order. */
+  fairMarketValueCents?: number;
+  eventOrderId?: string | null;
 };
 
 export type OnlineTribute = { kind: "honor" | "memory"; honoreeName: string; notifyName: string | null; notifyEmail: string | null };
@@ -129,12 +132,14 @@ export async function recordOnlineGift(
   const r = await tx.execute(sql`
     insert into gifts (org_id, constituent_id, amount, gift_date, fund_id, campaign_id, payment_method, gift_type, reference,
                        external_source, external_id, fee_amount, net_amount, fee_covered_amount, source_platform, recurring_plan_id, notes,
-                       donor_message, sponsor_animal_id, fundraiser_page_id)
+                       donor_message, sponsor_animal_id, fundraiser_page_id, fair_market_value, deductible_amount, event_order_id)
     select ${orgId}, ${constituentId}, ${cents(p.amountCents)}, (to_timestamp(${p.paidAt}) at time zone o.timezone)::date,
            ${fund.length ? fundId : null}, ${campaign.length ? p.campaignId : null}, 'card', ${p.recurringPlanId ? "recurring" : "one_time"}::gift_type,
            ${p.externalId}, 'stripe', ${p.externalId}, ${cents(p.feeCents)}, ${cents(p.netCents)},
            ${p.feeCoveredCents > 0 ? cents(p.feeCoveredCents) : null}, ${p.platform}, ${p.recurringPlanId ?? null}, ${p.note ?? null},
-           ${p.donorMessage?.trim().slice(0, 500) || null}, ${animal?.id ?? null}, ${page.length ? p.fundraiserPageId : null}
+           ${p.donorMessage?.trim().slice(0, 500) || null}, ${animal?.id ?? null}, ${page.length ? p.fundraiserPageId : null},
+           ${p.fairMarketValueCents ? cents(p.fairMarketValueCents) : null},
+           ${p.fairMarketValueCents ? cents(Math.max(0, p.amountCents - p.fairMarketValueCents)) : null}, ${p.eventOrderId ?? null}
       from organizations o where o.id = ${orgId}
     returning id`);
   const giftId = (r[0] as { id: string }).id;
@@ -284,10 +289,10 @@ export async function recordReversal(
   const ins = await tx.execute(sql`
     insert into gifts (org_id, constituent_id, amount, gift_date, fund_id, campaign_id, appeal_id, sponsor_animal_id, payment_method, gift_type,
                        reference, external_source, external_id, deductible_amount, net_amount, source_platform, recurring_plan_id,
-                       reverses_gift_id, acknowledged_at, acknowledgment_method, notes, fundraiser_page_id)
+                       reverses_gift_id, acknowledged_at, acknowledgment_method, notes, fundraiser_page_id, event_order_id)
     select g.org_id, g.constituent_id, ${cents(-amountCents)}, (to_timestamp(${r.at}) at time zone o.timezone)::date, g.fund_id, g.campaign_id, g.appeal_id,
            g.sponsor_animal_id, g.payment_method, 'refund', ${r.externalId}, 'stripe', ${r.externalId}, ${cents(-deductibleCents)},
-           ${cents(-amountCents)}, g.source_platform, g.recurring_plan_id, g.id, now(), 'Not needed (refund)', ${note}, g.fundraiser_page_id
+           ${cents(-amountCents)}, g.source_platform, g.recurring_plan_id, g.id, now(), 'Not needed (refund)', ${note}, g.fundraiser_page_id, g.event_order_id
       from gifts g join organizations o on o.id = g.org_id where g.id = ${g.id}
     returning id`);
   return { giftId: g.id, entryId: (ins[0] as { id: string }).id, created: true };

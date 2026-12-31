@@ -120,6 +120,13 @@
       "when": 1798734055538,
       "tag": "0016_peer_fundraising",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798736046895,
+      "tag": "0017_events",
+      "breakpoints": true
     }
   ]
 }
