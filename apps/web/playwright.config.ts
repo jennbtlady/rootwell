@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 
 // Local runs read apps/web/.env.local for Supabase and database settings.
@@ -6,8 +7,15 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const ci = Boolean(process.env.CI);
 
+// Each run is its own visitor. Checkout allows 10 tries per visitor per 10 minutes, and without
+// this two runs close together would share one count and the second would be turned away.
+process.env.E2E_VISITOR ??= `e2e-${randomUUID()}`;
+// Set by scripts/e2e-parts.sh, which runs parts of the suite side by side.
+const part = process.env.E2E_PART;
+
 export default defineConfig({
   testDir: "./e2e",
+  outputDir: part ? `./test-results/${part}` : "./test-results",
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
   timeout: 60_000,
@@ -19,6 +27,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
+    extraHTTPHeaders: { "x-forwarded-for": process.env.E2E_VISITOR },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: /@phone|@mobile/ },

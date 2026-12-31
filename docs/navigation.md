@@ -18,7 +18,7 @@ its own main areas. The rule is in `docs/navigation-standard.md`. The switch is 
 | Giving pages | `/fundraising/pages` | Giving pages, Animals to sponsor | Giving pages and their editor, the animals list |
 | Campaigns (people raising money module only) | `/fundraising/campaigns` | none | Each campaign's public page settings, its supporters' pages and teams, moderation, and the donors each page brought in |
 
-| Events (events module only) | `/fundraising/events` | per event: Setup, Guests, Check-in, Report | Events, their tickets and questions, the guest list, check-in at the door, and the event's numbers |
+| Events (events module only) | `/fundraising/events` | per event: Setup, Guests, Check-in, Report, and with the auction module Auction and Recorder | Events, their tickets and questions, the guest list, check-in at the door, and the event's numbers |
 
 Public pages: `/c/<campaign>`, `/f/<supporter page>`, `/t/<team>`, `/e/<event>`, and a buyer's
 tickets at `/tickets/<private link>`. Supporters (not staff) have

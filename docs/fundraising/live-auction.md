@@ -1,6 +1,6 @@
 # Fundraising: the live auction
 
-Plan, 2026-12-31. Data changes approved by Jenn the same day; being built. The brief (`docs/fundraising/brief.md`) left the auction for
+Plan, 2026-12-31. Data changes approved by Jenn the same day. Part 1 is built (branch `auction/live`); part 2 is next. The brief (`docs/fundraising/brief.md`) left the auction for
 its own brief after a real event; Jenn chose to start with a live auction run by an
 auctioneer, which is narrower and more reliable than bidding on phones.
 
@@ -85,6 +85,24 @@ Two pull requests:
 
 Each with the usual: isolation tests, a seed for the sample organization, browser tests on a
 tablet and a phone, and docs.
+
+### Part 1, as built
+
+- **Screens.** Each event gets two more tabs when the auction module is on: Auction (status,
+  settings, bidders, items in calling order) and Recorder (one item at a time, large fields
+  for a tablet, the bidder's name shown before saving, Skip and Clear result, fund-a-need).
+- **Who can do what.** Staff add bidders and items, record results, take paddles, and open or
+  close bidding. Only owners and admins add the auction, change its settings, or delete items.
+  A won item cannot be deleted. Once an auction is checked out (part 2) its results are final.
+- **Bidder numbers.** In order, from the auction's next number (101 by default), skipping any
+  number already typed by hand. Or typed by staff, to match pre-printed paddles. A guest from
+  the event's list keeps their donor record; a walk-in is matched or added by email.
+- **Saved-card ids** are stored but cannot be read by anyone signed in. Part 2 adds a narrow
+  reader for charging.
+- **Sample organization:** a "Spring Supper and Auction" with three items, two bidders, one item
+  won and one fund-a-need paddle.
+- **Tests:** `packages/api/test/auction.test.ts`, route-matrix entries, and
+  `apps/web/e2e/fundraising-auction.spec.ts` (the recorder on a 1024 by 768 tablet).
 
 ## Not in this plan
 

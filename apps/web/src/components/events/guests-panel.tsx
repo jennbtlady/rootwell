@@ -86,6 +86,11 @@ export function GuestsPanel({ orgId, eventId, eventSlug, questions, initial, big
                 )}
               </div>
               <div className="flex items-center gap-2">
+                {g.bidderNumber != null && (
+                  <span className="rounded-30 border border-border px-2 py-0.5 text-40 font-semibold" aria-label={`Bidder number ${g.bidderNumber}`}>
+                    #{g.bidderNumber}
+                  </span>
+                )}
                 {g.checkedInAt && <Badge variant="success">Checked in</Badge>}
                 <Button size={big ? "default" : "small"} variant={g.checkedInAt ? "secondary" : "primary"} loading={busy === g.id} onClick={() => toggle(g)} aria-label={g.checkedInAt ? `Undo check-in for ${g.name}` : `Check in ${g.name}`}>
                   {g.checkedInAt ? "Undo" : "Check in"}

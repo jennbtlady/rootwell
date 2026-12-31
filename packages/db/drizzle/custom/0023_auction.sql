@@ -98,3 +98,32 @@ revoke select on auction_bidders from authenticated;
 grant select (id, org_id, auction_id, number, constituent_id, attendee_id, name, email, card_label, created_at, updated_at, created_by, updated_by)
   on auction_bidders to authenticated;
 grant insert, update, delete on auction_bidders to authenticated;
+
+-- The sample organization shows a live auction (CLAUDE.md rule 6): a spring supper with three
+-- items, two bidders, one item won and one fund-a-need paddle. Runs on the sample's second
+-- online gift, like the other sample triggers.
+create or replace function app.sample_auction_night() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_key text := left(replace(new.org_id::text, '-', ''), 10); v_event uuid; v_auction uuid; v_b1 uuid; v_b2 uuid; v_c1 uuid; v_item uuid;
+begin
+  if not exists (select 1 from organizations where id = new.org_id and sample_org_enabled) then return new; end if;
+  insert into organization_modules (org_id, module) values (new.org_id, 'events'), (new.org_id, 'auction') on conflict do nothing;
+  insert into events (org_id, slug, title, description, starts_at, ends_at, location_name, public_on, ask_donation)
+  values (new.org_id, 'sample-supper-' || v_key, 'Spring Supper and Auction', 'Dinner, friends, and a live auction for the pantry.',
+          (date_trunc('day', now()) + interval '45 days 18 hours'), (date_trunc('day', now()) + interval '45 days 21 hours'), 'The Grange Hall', false, true)
+  returning id into v_event;
+  insert into auctions (org_id, event_id, status, next_number) values (new.org_id, v_event, 'setup', 103) returning id into v_auction;
+  select constituent_id into v_c1 from gifts where org_id = new.org_id and external_id = 'ch_sample_1';
+  insert into auction_bidders (org_id, auction_id, number, constituent_id, name) values (new.org_id, v_auction, 101, v_c1, 'Sample bidder one') returning id into v_b1;
+  insert into auction_bidders (org_id, auction_id, number, constituent_id, name) values (new.org_id, v_auction, 102, new.constituent_id, 'Sample bidder two') returning id into v_b2;
+  insert into auction_items (org_id, auction_id, lot_number, sort_order, name, description, donated_by, fair_market_value, opening_bid)
+  values (new.org_id, v_auction, '1', 0, 'Weekend cabin on the lake', 'Two nights for four.', 'A local family', 400, 200) returning id into v_item;
+  update auction_items set winning_bidder_id = v_b1, winning_amount = 750, sold_at = now() where id = v_item;
+  insert into auction_items (org_id, auction_id, lot_number, sort_order, name, donated_by, fair_market_value)
+  values (new.org_id, v_auction, '2', 1, 'Garden basket and tools', 'Springfield Hardware', 120),
+         (new.org_id, v_auction, '3', 2, 'Cooking class for six', 'Main Street Bistro', 300);
+  insert into auction_pledges (org_id, auction_id, bidder_id, amount, level_label) values (new.org_id, v_auction, v_b2, 250, 'A month of fresh produce');
+  return new;
+end $$;
+drop trigger if exists sample_auction_night on gifts;
+create trigger sample_auction_night after insert on gifts for each row when (new.external_id = 'ch_sample_2') execute function app.sample_auction_night();

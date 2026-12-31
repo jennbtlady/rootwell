@@ -3,10 +3,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 
+/** One file per part, so parts running side by side do not share an organization. */
+export const statePath = () => `e2e/.state/${process.env.E2E_PART ?? "state"}.json`;
+
 /**
  * Creates the people and organization the flows need: one org, an owner who also
  * plays admin, and a staff member. Credentials are generated per run and written to
- * e2e/.state.json (gitignored). Needs NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY,
+ * e2e/.state/ (gitignored). Needs NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY,
  * DATABASE_URL, and MFA_ENFORCEMENT=off on the server under test.
  */
 export type E2EState = {
@@ -51,11 +54,11 @@ export default async function globalSetup() {
   if (!orgId) throw new Error("could not create the e2e organization");
   await sql`insert into org_memberships (org_id, user_id, role, status, accepted_at) values (${orgId}, ${staff.id}, 'staff', 'active', now())`;
   // People raising money for you is turned on by Noble Maple; the test organization has it.
-  await sql`insert into organization_modules (org_id, module) values (${orgId}, 'peer_fundraising'), (${orgId}, 'events') on conflict do nothing`;
+  await sql`insert into organization_modules (org_id, module) values (${orgId}, 'peer_fundraising'), (${orgId}, 'events'), (${orgId}, 'auction') on conflict do nothing`;
   const camp = await sql<{ id: string }[]>`insert into campaigns (org_id, name, goal_amount) values (${orgId}, ${`E2E Walk ${run}`}, 5000) returning id`;
   await sql.end();
 
   const state: E2EState = { run, orgId, orgName, owner, staff, supporter, campaignId: camp[0]!.id };
   mkdirSync("e2e/.state", { recursive: true });
-  writeFileSync("e2e/.state/state.json", JSON.stringify(state, null, 2));
+  writeFileSync(statePath(), JSON.stringify(state, null, 2));
 }

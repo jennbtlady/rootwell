@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import type { E2EState } from "./global-setup";
+import { statePath, type E2EState } from "./global-setup";
 
 export function state(): E2EState {
-  return JSON.parse(readFileSync("e2e/.state/state.json", "utf8")) as E2EState;
+  return JSON.parse(readFileSync(statePath(), "utf8")) as E2EState;
 }
 
 /**

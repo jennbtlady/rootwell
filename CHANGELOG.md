@@ -2,6 +2,17 @@
 
 What changed, newest first, in plain language. Details live in `docs/`.
 
+## Live auction, part 1 (2026-12-31, branch `auction/live`)
+
+- **An auction for any event**, with the auction module: an owner picks how winners pay, how
+  bidder numbers are given, and whether a card is required to bid.
+- **Bidder numbers** for every guest in one press, or one at a time at the door. They show on
+  the Check-in tab too.
+- **Items** in the order the auctioneer calls them, with each item's value for receipts.
+- **The recorder's screen** for a tablet: type the winning number and amount, check the name,
+  save, and the next item comes up. Fund-a-need paddles on the same screen, with a running total.
+- Paying for what you won comes in part 2. See `docs/fundraising/live-auction.md`.
+
 ## The walk, end to end (2026-12-31, branch `fundraising/walk-flow`)
 
 - **Register and raise money in one go.** For a walk linked to a campaign, a walker buys

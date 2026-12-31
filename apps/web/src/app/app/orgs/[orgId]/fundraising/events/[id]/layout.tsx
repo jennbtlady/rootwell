@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getEvent } from "@maple/core/services";
+import { getEvent, getOrg } from "@maple/core/services";
 import { requireSession, withSession } from "@/lib/session";
 import { Heading } from "@/components/ui";
 import { SectionTabs } from "@/components/orgs/section-tabs";
@@ -9,8 +9,9 @@ export default async function EventLayout({ params, children }: LayoutProps<"/ap
   const { orgId, id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const session = await requireSession();
-  const event = await withSession(session, (tx) => getEvent(tx, orgId, id));
+  const [event, org] = await withSession(session, (tx) => Promise.all([getEvent(tx, orgId, id), getOrg(tx, orgId)]));
   if (!event) notFound();
+  const auction = !!org?.modules.includes("auction");
   const base = `/app/orgs/${orgId}/fundraising/events/${id}`;
   return (
     <div className="flex flex-col gap-4">
@@ -23,6 +24,8 @@ export default async function EventLayout({ params, children }: LayoutProps<"/ap
           { href: base, label: "Setup", exact: true },
           { href: `${base}/guests`, label: "Guests" },
           { href: `${base}/checkin`, label: "Check-in" },
+          // The live auction, with that module only.
+          ...(auction ? [{ href: `${base}/auction`, label: "Auction" }, { href: `${base}/recorder`, label: "Recorder" }] : []),
           { href: `${base}/report`, label: "Report" },
         ]}
       />

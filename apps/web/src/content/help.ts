@@ -100,6 +100,16 @@ export const HELP: HelpArticle[] = [
     ],
   },
   {
+    slug: "live-auction",
+    title: "Running a live auction",
+    summary: "Give guests bidder numbers, list the items in order, and record each winner on a tablet.",
+    topic: "Connections",
+    sections: [
+      { steps: ["Open the event and choose the Auction tab. An owner or admin chooses Add a live auction.", "Pick the settings: how winners pay, how bidder numbers are given, and whether a card is required to bid.", "Choose Give every guest a number. Add anyone else by name as they arrive.", "Add the items. Use Up and Down to put them in the order the auctioneer will call them.", "When the auctioneer starts, choose Open bidding."] },
+      { heading: "On the night", text: ["The recorder opens the Recorder tab on a tablet. For each item, type the winning bidder number and amount. Check the name that appears, then choose Save and next.", "For fund-a-need, type the level the auctioneer calls, then each paddle number as it goes up. Undo takes a paddle back.", "Bidder numbers also show on the Check-in tab, so the door team can hand out paddles."] },
+    ],
+  },
+  {
     slug: "people-raising-money",
     title: "People raising money for you",
     summary: "Supporters make their own fundraising pages for a walk, a birthday or a memorial.",

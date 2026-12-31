@@ -107,6 +107,13 @@ describe.skipIf(!hasDb)("billing and read-only access", () => {
              (select count(*) from ticket_types where org_id = ${sampleId})::int as types,
              (select count(*) from event_attendees where org_id = ${sampleId})::int as attendees`)))[0];
     expect(ev).toEqual({ events: 1, types: 2, attendees: 2 });
+    // A live auction: three items, two bidders, one item won, one fund-a-need paddle.
+    const au = (await as(db, owner, (tx) => tx.execute(sql`
+      select (select count(*) from auction_items where org_id = ${sampleId})::int as items,
+             (select count(*) from auction_bidders where org_id = ${sampleId})::int as bidders,
+             (select count(*) from auction_items where org_id = ${sampleId} and winning_bidder_id is not null)::int as won,
+             (select count(*) from auction_pledges where org_id = ${sampleId})::int as pledges`)))[0];
+    expect(au).toEqual({ items: 3, bidders: 2, won: 1, pledges: 1 });
     await db.execute(sql`delete from organizations where id = ${sampleId}`);
     await db.execute(sql`delete from auth.users where id = ${owner.id}`);
   });
