@@ -88,6 +88,18 @@ export const HELP: HelpArticle[] = [
     ],
   },
   {
+    slug: "events-and-tickets",
+    title: "Events and tickets",
+    summary: "Sell tickets, collect guests' details, and check people in from a phone.",
+    topic: "Connections",
+    sections: [
+      { steps: ["Switch to Fundraising at the top of the page and open Events.", "Choose New event. Give it a title, a web address and a start time.", "Add tickets. For each one, type the price and the value of what a guest receives, like a $30 meal.", "Add any questions, like T-shirt size. Check On the web, and Save.", "Share the event's link."] },
+      { heading: "Receipts", text: ["Each buyer gets their tickets by email and a receipt. The receipt shows the value of what guests receive, so donors know the part that is a tax-deductible gift."] },
+      { heading: "At the door", text: ["Open the event's Check-in tab on a phone or tablet. Point the camera at a guest's ticket code and open the link, or search for their name and press Check in."] },
+      { heading: "After the event", text: ["The Report tab shows tickets sold, money in, gifts, and how many people came. The Guests tab downloads everyone with their answers."] },
+    ],
+  },
+  {
     slug: "people-raising-money",
     title: "People raising money for you",
     summary: "Supporters make their own fundraising pages for a walk, a birthday or a memorial.",

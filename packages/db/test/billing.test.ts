@@ -101,6 +101,12 @@ describe.skipIf(!hasDb)("billing and read-only access", () => {
              (select count(*) from gifts where org_id = ${sampleId} and fundraiser_page_id is not null)::int as credited,
              (select bool_or(public_on) from campaigns where org_id = ${sampleId}) as on_web`)))[0];
     expect(peer).toEqual({ pages: 2, teams: 1, credited: 3, on_web: true });
+    // Events: a walk on the web with two kinds of ticket and two volunteers registered.
+    const ev = (await as(db, owner, (tx) => tx.execute(sql`
+      select (select count(*) from events where org_id = ${sampleId} and public_on)::int as events,
+             (select count(*) from ticket_types where org_id = ${sampleId})::int as types,
+             (select count(*) from event_attendees where org_id = ${sampleId})::int as attendees`)))[0];
+    expect(ev).toEqual({ events: 1, types: 2, attendees: 2 });
     await db.execute(sql`delete from organizations where id = ${sampleId}`);
     await db.execute(sql`delete from auth.users where id = ${owner.id}`);
   });

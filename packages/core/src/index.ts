@@ -17,3 +17,4 @@ export * from "./modules";
 export * from "./branding";
 export * from "./receipts";
 export * from "./schemas/peer";
+export * from "./schemas/events";

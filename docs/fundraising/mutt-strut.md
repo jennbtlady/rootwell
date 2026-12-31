@@ -119,3 +119,56 @@ and `recurring_plans`. In `custom/0021_peer.sql` and `0100_peer_privileges.sql`:
 `app.public_name`, `app.supporter_*_names`, `app.fundraiser_owner`, `app.guard_fundraiser_*` and
 `app.sample_team_pages` functions and their triggers, and the two `branding_supporter_*`
 storage policies.
+
+## Milestone 2 built: events and tickets (2026-12-31)
+
+| Brief item | Where | Status |
+|---|---|---|
+| Events with date, place or online, description, capacity | Fundraising, Events; public page `/e/<address>`; `events` | Built. Times are typed and shown in the organization's time zone. |
+| Ticket types with price, quantity and sale dates, and fair market value | Event setup, Tickets; `ticket_types` | Built. The value received cannot be more than the price. Sale dates are stored and honored; the setup screen sets price, value and quantity (sale dates from the API for now). A ticket that has sold is turned off, never deleted. |
+| A gift at checkout | Event setup switch; `event_orders.donation` | Built, with "cover the card fee". |
+| Each guest's details and custom questions | `event_questions`; one form per ticket at checkout | Built: text or pick-from-a-list, required or not. A guest with their own email becomes a donor record. |
+| Receipts with the deductible part | The order's gift has `fair_market_value` and `deductible_amount` | Built. A $75 ticket with a $30 meal shows $45 deductible. The receipt states the value received. |
+| Guest list with export | Event, Guests | Built: search, check in, and a download with every answer. |
+| Check-in on a phone by name or QR code | Event, Check-in; the ticket page `/tickets/<link>` | Built. Each ticket's QR code opens the event's check-in screen with its code, which checks that guest in for signed-in staff. |
+| Event reports | Event, Report | Built: tickets by type, ticket money, gifts, total after refunds, deductible part, and how many came. |
+
+### How buying works
+
+The checkout holds the tickets for 30 minutes as a pending order, with each guest's details
+kept in Rootwell (not in Stripe). Stripe's webhook marks the order paid: each ticket becomes
+an attendee with an unguessable check-in code, the buyer becomes (or matches) a donor, and
+the whole order becomes one gift with the tickets' fair market value. Free tickets need no
+payment. The buyer gets a ticket email with a private link to their tickets, signed like the
+monthly donor link, and the usual receipt for any money.
+
+Capacity counts paid tickets and checkouts started in the last 30 minutes, so two people
+cannot buy the last ticket at once.
+
+### Library added
+
+`qrcode` (MIT, version 1.5.4) draws the check-in codes on the ticket page.
+
+### Seed
+
+The sample organization has the events module and a "Pantry 5K Walk" on the web: a Walker
+ticket ($25, with a $10 T-shirt), a free Volunteer ticket, a T-shirt question, and two
+volunteers registered.
+
+### Tests
+
+- `packages/api/test/events.test.ts`: the module gate, setup permissions, the public page,
+  refused orders (missing answer, wrong choice, too many), a paid order with a gift and its
+  deductible part on the receipt, held tickets, free tickets, the ticket link, guest search,
+  download, check-in by name and code, the report, and a refund.
+- `packages/api/test/routes.test.ts`: the event routes refuse another organization.
+- `packages/db/test/billing.test.ts`: the sample walk event.
+- `apps/web/e2e/fundraising-events.spec.ts`: setup, a buyer on a phone, the ticket page with
+  codes, check-in by name and by code, and the report, with accessibility scans.
+
+### Rollback
+
+Migration `0017_events`: drop `event_attendees`, `event_orders`, `event_questions`,
+`ticket_types`, `events`, the `event_question_kind` and `event_order_status` types, and
+`gifts.event_order_id`. From `custom/0022_events.sql`: drop `app.public_event`,
+`app.tickets_taken` and `app.sample_walk_event` and its trigger.

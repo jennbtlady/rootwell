@@ -74,3 +74,30 @@ export function verifyState(state: string): { orgId: string; userId: string } | 
   if (p.exp < Date.now() / 1000) return null;
   return { orgId: p.orgId, userId: p.userId };
 }
+
+/**
+ * The link to a buyer's tickets (events, milestone 2): which organization and which order,
+ * signed so it cannot be guessed or changed. "ticket." is part of what is signed, so it never
+ * passes for a manage link or an OAuth state. It lasts two years.
+ */
+const TICKET_TTL = 730 * 86400;
+export function signTicketLink(payload: { orgId: string; orderId: string }): string {
+  const body = Buffer.from(JSON.stringify({ o: payload.orgId, r: payload.orderId, exp: Math.floor(Date.now() / 1000) + TICKET_TTL })).toString("base64url");
+  const sig = createHmac("sha256", key()).update(`ticket.${body}`).digest("base64url");
+  return `${body}.${sig}`;
+}
+
+export function verifyTicketLink(token: string): { orgId: string; orderId: string } | null {
+  const [body, sig] = token.split(".");
+  if (!body || !sig) return null;
+  const want = createHmac("sha256", key()).update(`ticket.${body}`).digest();
+  const got = Buffer.from(sig, "base64url");
+  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as { o?: unknown; r?: unknown; exp?: unknown };
+    if (typeof p.o !== "string" || typeof p.r !== "string" || typeof p.exp !== "number" || p.exp < Date.now() / 1000) return null;
+    return { orgId: p.o, orderId: p.r };
+  } catch {
+    return null;
+  }
+}

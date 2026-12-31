@@ -14,6 +14,8 @@ import { donationRoutes } from "./routes/donations";
 import { peerRoutes } from "./routes/peer";
 import { peerPublic } from "./routes/peer-public";
 import { supporterRoutes } from "./routes/supporter";
+import { eventRoutes } from "./routes/events";
+import { eventsPublic } from "./routes/events-public";
 import { webhooks } from "./routes/webhooks";
 import { publicGive } from "./routes/public-give";
 import { stripeSim } from "./routes/stripe-sim";
@@ -35,6 +37,7 @@ export const app = new Hono<ApiEnv>()
   .route("/webhooks", webhooks)
   .route("/public", publicGive)
   .route("/public", peerPublic)
+  .route("/public", eventsPublic)
   .route("/stripe-sim", stripeSim)
   .route("/webhooks", billingWebhook)
   .route("/billing-sim", billingSim)
@@ -56,6 +59,9 @@ export const app = new Hono<ApiEnv>()
   .use("/orgs/:orgId/receipts", requireModule("donations"))
   // People raising money for you (the Mutt Strut stage).
   .use("/orgs/:orgId/peer/*", requireModule("peer_fundraising"))
+  // Events and tickets (milestone 2).
+  .use("/orgs/:orgId/events", requireModule("events"))
+  .use("/orgs/:orgId/events/*", requireModule("events"))
   .route("/me", me)
   .route("/orgs", orgs)
   .route("/orgs", coding)
@@ -67,6 +73,7 @@ export const app = new Hono<ApiEnv>()
   .route("/orgs", integrationRoutes)
   .route("/orgs", donationRoutes)
   .route("/orgs", peerRoutes)
+  .route("/orgs", eventRoutes)
   // A supporter's own fundraising pages. Signed in, but not a member of any organization.
   .route("/supporter", supporterRoutes)
   .route("/orgs", billingRoutes)

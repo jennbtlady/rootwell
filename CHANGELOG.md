@@ -2,6 +2,20 @@
 
 What changed, newest first, in plain language. Details live in `docs/`.
 
+## Events and tickets (2026-12-31, branch `fundraising/events`)
+
+- **Events.** Fundraising, Events: date, place or online link, capacity, and a page on the web.
+- **Tickets** with a price, how many, and the value of what a guest receives (a meal, a
+  T-shirt), so receipts show the part that is a tax-deductible gift.
+- **Buying tickets** on a phone: one form per guest with your own questions (T-shirt size,
+  meal), and a gift at checkout. Free tickets need no payment.
+- **Ticket emails** with a private link to each guest's QR code.
+- **Check-in at the door** from a phone or tablet: scan a ticket with the camera, or find a
+  guest by name.
+- **Guest list download** and an **event report**: tickets sold, money in, gifts, who came.
+
+See `docs/fundraising/mutt-strut.md`.
+
 ## People raising money for you (2026-12-31, branch `fundraising/mutt-strut`)
 
 - **Campaigns on the web.** Fundraising, Campaigns: put a campaign on the web with its own
