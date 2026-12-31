@@ -15,6 +15,7 @@ import { peerRoutes } from "./routes/peer";
 import { peerPublic } from "./routes/peer-public";
 import { supporterRoutes } from "./routes/supporter";
 import { eventRoutes } from "./routes/events";
+import { auctionRoutes } from "./routes/auction";
 import { eventsPublic } from "./routes/events-public";
 import { webhooks } from "./routes/webhooks";
 import { publicGive } from "./routes/public-give";
@@ -62,6 +63,11 @@ export const app = new Hono<ApiEnv>()
   // Events and tickets (milestone 2).
   .use("/orgs/:orgId/events", requireModule("events"))
   .use("/orgs/:orgId/events/*", requireModule("events"))
+  // The live auction (docs/fundraising/live-auction.md).
+  .use("/orgs/:orgId/events/:eventId/auction", requireModule("auction"))
+  .use("/orgs/:orgId/auctions/*", requireModule("auction"))
+  .use("/orgs/:orgId/auction-bidders/*", requireModule("auction"))
+  .use("/orgs/:orgId/auction-pledges/*", requireModule("auction"))
   .route("/me", me)
   .route("/orgs", orgs)
   .route("/orgs", coding)
@@ -74,6 +80,7 @@ export const app = new Hono<ApiEnv>()
   .route("/orgs", donationRoutes)
   .route("/orgs", peerRoutes)
   .route("/orgs", eventRoutes)
+  .route("/orgs", auctionRoutes)
   // A supporter's own fundraising pages. Signed in, but not a member of any organization.
   .route("/supporter", supporterRoutes)
   .route("/orgs", billingRoutes)

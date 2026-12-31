@@ -18,3 +18,4 @@ export * from "./branding";
 export * from "./receipts";
 export * from "./schemas/peer";
 export * from "./schemas/events";
+export * from "./schemas/auction";

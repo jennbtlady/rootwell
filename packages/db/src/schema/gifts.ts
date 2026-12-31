@@ -158,6 +158,8 @@ export const gifts = pgTable(
     fundraiserPageId: uuid("fundraiser_page_id"),
     /** The event order this gift pays for: tickets and any added gift (milestone 2). */
     eventOrderId: uuid("event_order_id"),
+    /** The live-auction checkout this gift pays for: items won and fund-a-need pledges. */
+    auctionCheckoutId: uuid("auction_checkout_id"),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     postedBy: uuid("posted_by"),
     ...rowMeta,

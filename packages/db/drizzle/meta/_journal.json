@@ -127,6 +127,13 @@
       "when": 1798736046895,
       "tag": "0017_events",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798738448020,
+      "tag": "0018_live_auction",
+      "breakpoints": true
     }
   ]
 }

@@ -213,12 +213,15 @@ export type Guest = {
   buyerName: string;
   checkedInAt: string | null;
   code: string;
+  /** Their live-auction bidder number, when the event has an auction. */
+  bidderNumber: number | null;
 };
 
 export async function guestList(tx: Tx, orgId: string, eventId: string, q?: string | null): Promise<Guest[]> {
   const like = q?.trim() ? `%${q.trim().toLowerCase()}%` : null;
   const r = await tx.execute(sql`
-    select a.id, a.name, a.email, a.constituent_id, t.name as ticket_type, a.answers, o.buyer_name, a.checked_in_at, a.checkin_code
+    select a.id, a.name, a.email, a.constituent_id, t.name as ticket_type, a.answers, o.buyer_name, a.checked_in_at, a.checkin_code,
+           (select b.number from auction_bidders b where b.attendee_id = a.id order by b.created_at limit 1) as bidder_number
       from event_attendees a join ticket_types t on t.id = a.ticket_type_id join event_orders o on o.id = a.order_id
      where a.org_id = ${orgId} and a.event_id = ${eventId}
        ${like ? sql`and (lower(a.name) like ${like} or lower(coalesce(a.email, '')) like ${like} or lower(o.buyer_name) like ${like})` : sql``}
@@ -229,6 +232,7 @@ export async function guestList(tx: Tx, orgId: string, eventId: string, q?: stri
       id: y.id as string, name: y.name as string, email: (y.email as string | null) ?? null, constituentId: (y.constituent_id as string | null) ?? null,
       ticketType: y.ticket_type as string, answers: (y.answers as Record<string, string>) ?? {}, buyerName: y.buyer_name as string,
       checkedInAt: y.checked_in_at ? new Date(y.checked_in_at as string).toISOString() : null, code: y.checkin_code as string,
+      bidderNumber: y.bidder_number == null ? null : Number(y.bidder_number),
     };
   });
 }
