@@ -70,7 +70,7 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
             <AlertDescription>Please contact {e.orgName} for tickets.</AlertDescription>
           </Alert>
         ) : (
-          <EventCheckout slug={e.slug} orgName={e.orgName} ticketTypes={e.ticketTypes} questions={e.questions} askDonation={e.askDonation} capacityLeft={e.capacityLeft} />
+          <EventCheckout slug={e.slug} orgName={e.orgName} ticketTypes={e.ticketTypes} questions={e.questions} askDonation={e.askDonation} capacityLeft={e.capacityLeft} walkCampaign={e.walkersMakePages && !!e.campaignSlug} />
         )}
         <p className="text-20 text-text-weak">Payments are handled by Stripe. {e.orgName} does not see or store your card number.</p>
       </PublicShell>

@@ -23,6 +23,7 @@ export function EventCheckout({
   questions,
   askDonation,
   capacityLeft,
+  walkCampaign = false,
 }: {
   slug: string;
   orgName: string;
@@ -30,6 +31,8 @@ export function EventCheckout({
   questions: Question[];
   askDonation: boolean;
   capacityLeft: number | null;
+  /** The walk flow (milestone 3): walkers can go straight on to making a fundraising page. */
+  walkCampaign?: boolean;
 }) {
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(ticketTypes.map((t, i) => [t.id, i === 0 ? 1 : 0])));
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -37,6 +40,7 @@ export function EventCheckout({
   const [buyerEmail, setBuyerEmail] = useState("");
   const [donation, setDonation] = useState("");
   const [cover, setCover] = useState(false);
+  const [makePage, setMakePage] = useState(walkCampaign);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const bot = useBotCheck();
@@ -71,6 +75,7 @@ export function EventCheckout({
         tickets: rows.map((g) => ({ ticketTypeId: g.ticketTypeId, name: g.name, email: g.email || null, answers: g.answers })),
         donation: giftCents / 100,
         coverFee: cover,
+        makePage: walkCampaign && makePage,
         botCheck: bot.token ?? undefined,
       }),
     });
@@ -173,6 +178,9 @@ export function EventCheckout({
         )}
         {before > 0 && <Checkbox label={`Add ${usd(grossUpForFee(before) - before)} to cover the card fee`} help="So all of it reaches us." checked={cover} onChange={(e) => setCover(e.target.checked)} />}
 
+        {walkCampaign && (
+          <Checkbox label="I'll raise money too" help="After you pay, make your own fundraising page for friends and family to give to." checked={makePage} onChange={(e) => setMakePage(e.target.checked)} />
+        )}
         <div className="rounded-30 bg-background-weak p-3 text-30" aria-live="polite">
           <p className="text-40 font-semibold">Total {usd(total)}</p>
           {before > 0 && <p className="text-text-weak">Of this, {usd(Math.max(0, total - fmvCents))} is a tax-deductible gift.</p>}

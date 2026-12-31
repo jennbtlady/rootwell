@@ -53,6 +53,7 @@ export type EventRow = {
   publicOn: boolean;
   askDonation: boolean;
   walkersMakePages: boolean;
+  headerImagePath: string | null;
   sold: number;
   checkedIn: number;
   revenue: string;
@@ -60,7 +61,7 @@ export type EventRow = {
 
 const eventSelect = sql`
   e.id, e.slug, e.title, e.description, ${local(sql`e.starts_at`)} as starts_at, ${local(sql`e.ends_at`)} as ends_at,
-  e.location_name, e.location_address, e.online_url, e.capacity, e.campaign_id, e.public_on, e.ask_donation, e.walkers_make_pages,
+  e.location_name, e.location_address, e.online_url, e.capacity, e.campaign_id, e.public_on, e.ask_donation, e.walkers_make_pages, e.header_image_path,
   (select count(*) from event_attendees a where a.event_id = e.id)::int as sold,
   (select count(*) from event_attendees a where a.event_id = e.id and a.checked_in_at is not null)::int as checked_in,
   (select coalesce(sum(g.amount), 0) from gifts g join event_orders eo on eo.id = g.event_order_id where eo.event_id = e.id
@@ -81,6 +82,7 @@ const mapEvent = (r: Record<string, unknown>): EventRow => ({
   publicOn: Boolean(r.public_on),
   askDonation: Boolean(r.ask_donation),
   walkersMakePages: Boolean(r.walkers_make_pages),
+  headerImagePath: (r.header_image_path as string | null) ?? null,
   sold: Number(r.sold),
   checkedIn: Number(r.checked_in),
   revenue: String(r.revenue),
@@ -121,11 +123,12 @@ export async function getEvent(tx: Tx, orgId: string, id: string): Promise<Event
   };
 }
 
-export type EventSaveResult = { ok: true; id: string } | { ok: false; reason: "forbidden" | "not_found" | "slug_taken" | "bad_campaign" };
+export type EventSaveResult = { ok: true; id: string } | { ok: false; reason: "forbidden" | "not_found" | "slug_taken" | "bad_campaign" | "bad_image" };
 
 export async function saveEvent(tx: Tx, orgId: string, id: string | null, e: EventInput): Promise<EventSaveResult> {
   if (!(await canManage(tx, orgId))) return { ok: false, reason: "forbidden" };
   if (e.campaignId && !(await tx.execute(sql`select 1 from campaigns where id = ${e.campaignId} and org_id = ${orgId}`)).length) return { ok: false, reason: "bad_campaign" };
+  if (e.headerImagePath && !e.headerImagePath.startsWith(`${orgId}/`)) return { ok: false, reason: "bad_image" };
   const tz = sql`(select timezone from organizations where id = ${orgId})`;
   try {
     await tx.execute(sql`savepoint ev`);
@@ -135,13 +138,13 @@ export async function saveEvent(tx: Tx, orgId: string, id: string | null, e: Eve
                  starts_at = (${e.startsAt}::timestamp at time zone ${tz}), ends_at = (${e.endsAt ?? null}::timestamp at time zone ${tz}),
                  location_name = ${e.locationName ?? null}, location_address = ${e.locationAddress ?? null}, online_url = ${e.onlineUrl ?? null},
                  capacity = ${e.capacity ?? null}, campaign_id = ${e.campaignId ?? null}, public_on = ${e.publicOn}, ask_donation = ${e.askDonation},
-                 walkers_make_pages = ${e.walkersMakePages}
+                 walkers_make_pages = ${e.walkersMakePages}, header_image_path = ${e.headerImagePath ?? null}
            where org_id = ${orgId} and id = ${id} returning id`)
       : await tx.execute(sql`
-          insert into events (org_id, slug, title, description, starts_at, ends_at, location_name, location_address, online_url, capacity, campaign_id, public_on, ask_donation, walkers_make_pages)
+          insert into events (org_id, slug, title, description, starts_at, ends_at, location_name, location_address, online_url, capacity, campaign_id, public_on, ask_donation, walkers_make_pages, header_image_path)
           values (${orgId}, ${e.slug}, ${e.title}, ${e.description ?? null}, (${e.startsAt}::timestamp at time zone ${tz}), (${e.endsAt ?? null}::timestamp at time zone ${tz}),
                   ${e.locationName ?? null}, ${e.locationAddress ?? null}, ${e.onlineUrl ?? null}, ${e.capacity ?? null}, ${e.campaignId ?? null},
-                  ${e.publicOn}, ${e.askDonation}, ${e.walkersMakePages})
+                  ${e.publicOn}, ${e.askDonation}, ${e.walkersMakePages}, ${e.headerImagePath ?? null})
           returning id`);
     await tx.execute(sql`release savepoint ev`);
     if (!r.length) return { ok: false, reason: "not_found" };

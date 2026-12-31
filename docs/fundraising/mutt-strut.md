@@ -172,3 +172,34 @@ Migration `0017_events`: drop `event_attendees`, `event_orders`, `event_question
 `ticket_types`, `events`, the `event_question_kind` and `event_order_status` types, and
 `gifts.event_order_id`. From `custom/0022_events.sql`: drop `app.public_event`,
 `app.tickets_taken` and `app.sample_walk_event` and its trigger.
+
+## Milestone 3 built: the walk flow (2026-12-31)
+
+| Item | Where | Status |
+|---|---|---|
+| Buy the entry and make a fundraising page in one flow | Event checkout, "I'll raise money too"; `/fundraise/start/<campaign>?order=<link>` | Built. For an event linked to a campaign on the web, with "Walkers make a fundraising page" on. After paying, the walker goes straight to sign-up (name and email filled in from their order), then to their page form, titled "<First name> walks for <organization>". One press makes the page. |
+| Header photos for campaigns and events | Campaign public page and event setup | Built. Owners and admins with two-step sign-in (the storage rules). |
+| Ticket sale dates on the setup screen | Event setup, Tickets | Built. |
+| Event-night load test | `pnpm --filter @maple/api load-test:event` | Built and run. See below. |
+| End-to-end check | `apps/web/e2e/fundraising-walk.spec.ts` | A walker on a phone registers, signs up and makes their page in one flow; a friend gives; staff check the walker in. |
+
+The order's signed ticket link carries the walker from payment to their page. It is only
+honored for its own organization's campaign, and it only fills in the walker's name and
+email: it never signs anyone in.
+
+### Event-night load test (2026-12-31, local database)
+
+| Run | Result |
+|---|---|
+| 150 buyers, 20 at a time, capacity 120 | 100 bought, 50 turned away by the per-page limit. Checkout start: p50 52 ms, p95 104 ms. Payment recorded: p50 120 ms, p95 150 ms. No errors. |
+| 90 buyers, 30 at a time, capacity 60 | 60 bought, 30 told "sold out". No overselling. Every paid order has its gift. |
+
+**Finding:** the card-testing limit of 100 checkouts per page per 10 minutes
+(`RATE_LIMITS.checkoutPage`, launch review) turns real buyers away when more than 100 people
+buy in 10 minutes, as on a walk morning. Waiting for Jenn's decision.
+
+### Not built
+
+- A separate demo shelter (the brief's "fictional shelter"). The sample organization (a food
+  pantry) shows every part of this stage instead: a walk on the web with fundraiser pages, a
+  team, gifts, a refund, tickets and registered volunteers.

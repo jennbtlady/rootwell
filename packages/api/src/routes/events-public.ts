@@ -51,21 +51,25 @@ export const eventsPublic = new Hono<ApiEnv>()
     const placed = await withRls(getDb(), systemClaims(e.orgId), (tx) => placeOrder(tx, e, body, grossUpForFee));
     if (!placed.ok) return c.json({ error: placed.detail && placed.reason === "missing_answer" ? `Please answer "${placed.detail}" for each guest.` : REFUSED[placed.reason] }, placed.reason === "sold_out" ? 409 : 400);
     const origin = process.env.NEXT_PUBLIC_APP_URL ?? new URL(c.req.url).origin;
-    const ticketUrl = `${origin}/tickets/${signTicketLink({ orgId: e.orgId, orderId: placed.orderId })}`;
+    const token = signTicketLink({ orgId: e.orgId, orderId: placed.orderId });
+    const ticketUrl = `${origin}/tickets/${token}`;
+    // The walk flow (milestone 3): a walker who also wants to raise money goes straight from
+    // paying to their fundraising page, with their name already filled in from the order.
+    const walkOn = body.makePage && e.walkersMakePages && e.campaignSlug ? `${origin}/fundraise/start/${e.campaignSlug}?order=${encodeURIComponent(token)}` : null;
     const totalCents = placed.totalBeforeFeeCents + (placed.feeCents ?? 0);
 
     // Free tickets: nothing to pay, so the order is done now.
     if (totalCents === 0) {
       await withRls(getDb(), systemClaims(e.orgId), (tx) => markOrderPaid(tx, e.orgId, placed.orderId, null));
       await sendTicketEmail(e.orgId, placed.orderId);
-      return c.json({ url: ticketUrl });
+      return c.json({ url: walkOn ?? ticketUrl });
     }
     if (!e.stripeAccount) return c.json({ error: "This event is not taking payments yet." }, 409);
     const s = await gw.createCheckout(e.stripeAccount, {
       amountCents: totalCents,
       monthly: false,
       description: `${body.tickets.length === 1 ? "1 ticket" : `${body.tickets.length} tickets`}: ${e.title}${placed.donationCents ? ", with a gift" : ""}`,
-      successUrl: `${ticketUrl}?paid=1`,
+      successUrl: walkOn ? `${walkOn}&paid=1` : `${ticketUrl}?paid=1`,
       cancelUrl: `${origin}/e/${slug}`,
       metadata: {
         orgId: e.orgId,
