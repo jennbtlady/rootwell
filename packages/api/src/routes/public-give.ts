@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { withPublic } from "@maple/db";
 import { checkoutRequest } from "@maple/core";
@@ -26,24 +26,11 @@ export const publicGive = new Hono<ApiEnv>()
     const { slug } = c.req.valid("param");
     const body = c.req.valid("json");
 
-    // Card-testing protection, before anything reaches Stripe: limits per visitor and per
-    // page, then the bot check (launch review, must fix 3).
-    const ip = clientIp((n) => c.req.header(n));
-    const limited = await withPublic(getDb(), async (tx) => {
-      if (!(await hitRateLimit(tx, "checkoutVisitor", visitorKey(ip)))) return RATE_LIMITS.checkoutVisitor.windowSeconds;
-      if (!(await hitRateLimit(tx, "checkoutPage", slug))) return -RATE_LIMITS.checkoutPage.windowSeconds;
-      return 0;
+    const blocked = await checkoutGuard(c, slug, body.botCheck, async () => {
+      const p = await withPublic(getDb(), (tx) => publicDonationPage(tx, slug));
+      return p ? { orgId: p.orgId, title: p.title } : null;
     });
-    if (limited < 0) await warnAboutSpike(slug);
-    if (limited) return tooManyRequests(c, Math.abs(limited));
-    let human: boolean;
-    try {
-      human = await turnstileVerifier()(body.botCheck, ip);
-    } catch (e) {
-      if (e instanceof TurnstileNotConfigured) return c.json({ error: "Online giving is paused for a moment. Please try again later." }, 503);
-      throw e;
-    }
-    if (!human) return c.json({ error: "The security check did not finish. Please wait a moment and press Give again.", code: "bot_check_failed" }, 400);
+    if (blocked) return blocked;
 
     const page = await withPublic(getDb(), (tx) => publicDonationPage(tx, slug));
     if (!page) return c.json({ error: "This giving page does not exist or is turned off." }, 404);
@@ -118,13 +105,43 @@ async function managed(token: string, header: (name: string) => string | undefin
 }
 
 /**
+ * Card-testing protection, before anything reaches Stripe: limits per visitor and per page,
+ * then the bot check (launch review, must fix 3). Returns the response to send when the
+ * checkout must stop, or null to go ahead. `key` names the page for the per-page limit.
+ */
+export async function checkoutGuard(
+  c: Context<ApiEnv>,
+  key: string,
+  botCheck: string | undefined,
+  findForAlert: () => Promise<{ orgId: string; title: string } | null>,
+): Promise<Response | null> {
+  const ip = clientIp((n) => c.req.header(n));
+  const limited = await withPublic(getDb(), async (tx) => {
+    if (!(await hitRateLimit(tx, "checkoutVisitor", visitorKey(ip)))) return RATE_LIMITS.checkoutVisitor.windowSeconds;
+    if (!(await hitRateLimit(tx, "checkoutPage", key))) return -RATE_LIMITS.checkoutPage.windowSeconds;
+    return 0;
+  });
+  if (limited < 0) await warnAboutSpike(key, findForAlert);
+  if (limited) return tooManyRequests(c, Math.abs(limited));
+  let human: boolean;
+  try {
+    human = await turnstileVerifier()(botCheck, ip);
+  } catch (e) {
+    if (e instanceof TurnstileNotConfigured) return c.json({ error: "Online giving is paused for a moment. Please try again later." }, 503);
+    throw e;
+  }
+  if (!human) return c.json({ error: "The security check did not finish. Please wait a moment and press Give again.", code: "bot_check_failed" }, 400);
+  return null;
+}
+
+/**
  * A giving page hit its limit on checkouts: maybe a busy night, maybe someone testing stolen
  * cards. Warn the organization's owners and admins, at most once in six hours per page. Never
  * fails the request.
  */
-async function warnAboutSpike(slug: string): Promise<void> {
+async function warnAboutSpike(slug: string, find: () => Promise<{ orgId: string; title: string } | null>): Promise<void> {
   try {
-    const page = await withPublic(getDb(), (tx) => publicDonationPage(tx, slug));
+    const page = await find();
     if (!page) return;
     if (!(await withPublic(getDb(), (tx) => hitRateLimit(tx, "spikeAlertPage", slug)))) return;
     const people = await withRls(getDb(), systemClaims(page.orgId), (tx) => alertRecipients(tx, page.orgId));

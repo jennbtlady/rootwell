@@ -70,6 +70,8 @@ export const recurringPlans = pgTable(
     fundId: uuid("fund_id").references(() => funds.id, { onDelete: "set null" }),
     campaignId: uuid("campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
     sponsorAnimalId: uuid("sponsor_animal_id").references(() => sponsorAnimals.id, { onDelete: "set null" }),
+    /** The supporter page this monthly gift came through (the Mutt Strut stage). */
+    fundraiserPageId: uuid("fundraiser_page_id"),
     externalSource: externalSource("external_source").notNull().default("manual"),
     externalId: text("external_id"),
     ...rowMeta,
@@ -149,6 +151,11 @@ export const gifts = pgTable(
     /** The optional message a donor typed on the giving form. Kept apart from staff notes. */
     donorMessage: text("donor_message"),
     sponsorAnimalId: uuid("sponsor_animal_id").references(() => sponsorAnimals.id, { onDelete: "set null" }),
+    /**
+     * The supporter page that brought this gift in (the Mutt Strut stage). The donor stays the
+     * donor; the fundraiser, and their team, are credited.
+     */
+    fundraiserPageId: uuid("fundraiser_page_id"),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     postedBy: uuid("posted_by"),
     ...rowMeta,
@@ -160,6 +167,7 @@ export const gifts = pgTable(
     index("gifts_fund_idx").on(t.fundId),
     index("gifts_org_external_idx").on(t.orgId, t.externalSource, t.externalId),
     index("gifts_reverses_idx").on(t.reversesGiftId),
+    index("gifts_fundraiser_page_idx").on(t.fundraiserPageId),
   ],
 );
 

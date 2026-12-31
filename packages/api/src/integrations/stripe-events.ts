@@ -18,7 +18,7 @@ import {
 } from "@maple/core/services";
 import { getDb } from "../db";
 import type { PaymentInfo, StripeGateway } from "./stripe-gateway";
-import { sendGiftEmails } from "../email/receipts";
+import { sendFundraiserNotice, sendGiftEmails } from "../email/receipts";
 
 type Outcome = { outcome: string; needsAttention?: boolean };
 
@@ -37,6 +37,7 @@ const meta = (m: Record<string, string> | null | undefined) => ({
   animalId: /^[0-9a-f-]{36}$/.test(m?.animalId ?? "") ? m!.animalId! : null,
   donorMessage: m?.message?.trim() || null,
   tribute: tributeFromMetadata(m),
+  fundraiserPageId: /^[0-9a-f-]{36}$/.test(m?.fundraiserPageId ?? "") ? m!.fundraiserPageId! : null,
 });
 
 /**
@@ -98,11 +99,12 @@ async function handle(gw: StripeGateway, orgId: string, account: string, event: 
         recordOnlineGift(tx, orgId, {
           externalId: p.chargeId, platform: "stripe", amountCents: p.amount, feeCents: p.fee, netCents: p.net, feeCoveredCents: m.coverFeeCents,
           paidAt: p.created, donor: donorFrom(p), fundId: m.fundId, campaignId: m.campaignId,
-          animalId: m.animalId, donorMessage: m.donorMessage, tribute: m.tribute,
+          animalId: m.animalId, donorMessage: m.donorMessage, tribute: m.tribute, fundraiserPageId: m.fundraiserPageId,
         }),
       );
       if (!r.created) return { outcome: "gift already recorded" };
       const sent = await sendGiftEmails(orgId, r.giftId);
+      if (r.fundraiserPageId) await sendFundraiserNotice(orgId, r.fundraiserPageId, r.giftId);
       return { outcome: `${r.matched ? "gift added to an existing donor" : "gift added with a new donor"}${emailNote(sent)}`, needsAttention: sent.receipt === "failed" || sent.tribute === "failed" };
     }
 
